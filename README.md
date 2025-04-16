@@ -3,24 +3,25 @@ Data analysis for the TPC experiment of the Advanced Laboratory course
 
 ### PRELIMINARY ACTIONS ###
 Dependencies necessary for the compilation
-> sudo apt-get install -y cmake
-> sudo apt-get install tk-dev
-> sudo apt install pip
-> python3 -m pip install matplotlib
-> python3 -m pip install numpy<2
-> sudo apt-get install python3-tk
+
+- [sudo apt-get install -y cmake] 
+- [sudo apt-get install tk-dev]
+- [sudo apt install pip]
+- [python3 -m pip install matplotlib]
+- [python3 -m pip install numpy<2]
+- [sudo apt-get install python3-tk]
 
 
 ### COMPILING AND RUNNING ###
 To compile the project go to the monitor/ folder and modify lines 16-17 of the Makefile opportunely with the correct version of Python installed. 
 
-> cd monitor
-> make clean
-> make
+- [cd monitor]
+- [make clean]
+- [make]
 
 The executable is T2KMonitor in the bin/ folder: run it from there
-> cd bin
-> ./T2KMonitor   -i   ../data/folder/     data_file_name.aqs
+- [cd bin]
+- [./T2KMonitor   -i   ../data/folder/     data_file_name.aqs]
 
 Otherwise, use the run.sh simple script.
 
@@ -34,14 +35,15 @@ in all combinations of X,Y,Z and time_at_maximum in X,Y projection
 (it is very easy to change)
 
 Actions by pushing keys or mouse actions: 
-> n = next event
-> Esc or q = exit
-> double click on a pad in X,Y amplitude plot (top left) 
-   -> opens a new window with waveforms on a 5x5 array for the 24 pads around the one you clicked
-   -> q or Esc exit this window and back to main window 
-> w = opens a new window for looking in detail at waveforms
+
+- > n = next event
+- > Esc or q = exit
+- > double click on a pad in X,Y amplitude plot (top left) 
+   - > opens a new window with waveforms on a 5x5 array for the 24 pads around the one you clicked
+   - > q or Esc exit this window and back to main window 
+- > w = opens a new window for looking in detail at waveforms
    here you can move (with arrows keys, toroidal geometry) over the Micormegas 
    and you see one by one waveforms, their integra, derivative, cumulative, fit, useful in case of saturation etc...
    and some histograms related to the event
-   -> q or Esc exit back to main window 
+   - > q or Esc exit back to main window 
    
