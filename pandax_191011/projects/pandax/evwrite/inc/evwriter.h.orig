@@ -1,0 +1,16 @@
+#ifndef EVWRITER_H
+#define EVWRITER_H
+
+//int pads = 1152; //from i = 0 to 35 and j = 0 to 31
+//int nPadx = 36;
+//int nPady = 32;
+//int nCards = 4;
+//int nChips = 4;
+//int nBins = 82; // +1 because connectors and arc starts at 1 not 0 so dim [81] to go until index 80 and useless 0
+//int nSamples = 510;
+//int Tmin = 200;
+//int Tmax = 450;
+//float wPadx = 0.011;
+//float wPady = 0.010;
+			    }
+#endif

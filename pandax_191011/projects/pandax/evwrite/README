@@ -1,0 +1,8 @@
+make
+> makefile 
+
+run
+> cd ./bin
+> ./evwriter
+
+NB: Mapping dir -> "./src/Mapping" !!! hardcoded in T2KConstrants.h

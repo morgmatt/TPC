@@ -1,0 +1,116 @@
+#----------------------------------------------------------------------
+#
+# Project     : PandaX-III / T2K-II
+#
+# Sub-project : Client program for TDCM
+#
+# Author      : D. Calvet,        denis.calvetATcea.fr
+#
+# History:
+#  Jul 2018: created
+#  April 2019: added target fdec
+#----------------------------------------------------------------------
+
+#----------------------------------------------------------------------
+# Common variables
+#----------------------------------------------------------------------
+# Platform variables
+VAR_OS    = linux
+ADD_CFLAGS = -pthread
+ADD_LIB    = 
+
+# Change this directory: sources are under this 
+DIR_ROOT      = ./.
+DIR_PROJ      =  $(DIR_ROOT)
+
+# Directory variables for object files
+DIR_OBJ       = $(DIR_PROJ)/obj
+DIR_BIN       = $(DIR_PROJ)/bin
+DIR_LIB       = $(DIR_PROJ)/lib
+DIR_INC       = $(DIR_PROJ)/inc
+DIR_SRC       = $(DIR_PROJ)/src
+
+#----------------------------------------------------------------------
+# Commands and options
+#----------------------------------------------------------------------
+CC	= gcc
+DFLAGS 	= -DLINUX -DJUMBO_POOL
+WFLAGS 	= -Wuninitialized -Wimplicit -Wreturn-type
+CFLAGS 	= -O4 $(DFLAGS) $(WFLAGS) $(ADD_CFLAGS)
+LD	= gcc
+
+#----------------------------------------------------------------------
+# Libraries
+#----------------------------------------------------------------------
+LIBS  =	-lm -lrt -lpthread
+
+LLIBS =	-L$(DIR_LIB)
+
+#----------------------------------------------------------------------
+# Include files
+#----------------------------------------------------------------------
+INCLUDE = \
+	-I$(DIR_INC) 
+
+#----------------------------------------------------------------------
+# All targets
+#----------------------------------------------------------------------
+all : evw
+
+#----------------------------------------------------------------------
+# Clean
+#----------------------------------------------------------------------
+clean : clean_obj clean_lib clean_bin
+
+clean_obj :
+#rm $(DIR_OBJ)/*.o
+
+clean_lib :
+#rm $(DIR_LIB)/lib*.a
+
+clean_bin :
+#rm $(DIR_BIN)/
+
+#----------------------------------------------------------------------
+# Client Program for TDCM
+#----------------------------------------------------------------------
+evw : $(DIR_BIN)/evwriter
+
+$(DIR_BIN)/evwriter : \
+	$(DIR_OBJ)/evwriter.o \
+	$(DIR_OBJ)/frame.o \
+	$(DIR_OBJ)/datum_decoder.o 
+		$(LD) $(CFLAGS) \
+			$(DIR_OBJ)/evwriter.o \
+			$(DIR_OBJ)/frame.o \
+			$(DIR_OBJ)/datum_decoder.o \
+			$(LLIBS) \
+			$(LIBS) \
+			-o $(DIR_BIN)/evwriter
+
+
+
+#----------------------------------------------------------------------
+# Rules for building object files
+#----------------------------------------------------------------------
+$(DIR_OBJ)/evwriter.o : \
+	$(DIR_SRC)/evwriter.c
+		$(CC) $(CFLAGS) \
+		$(INCLUDE) \
+			-c $(DIR_SRC)/evwriter.c \
+			-o $(DIR_OBJ)/evwriter.o
+
+$(DIR_OBJ)/frame.o : \
+	$(DIR_SRC)/frame.c
+		$(CC) $(CFLAGS) \
+		$(INCLUDE) \
+			-c $(DIR_SRC)/frame.c \
+			-o $(DIR_OBJ)/frame.o
+
+$(DIR_OBJ)/datum_decoder.o : \
+	$(DIR_SRC)/datum_decoder.c
+		$(CC) $(CFLAGS) \
+		$(INCLUDE) \
+			-c $(DIR_SRC)/datum_decoder.c \
+			-o $(DIR_OBJ)/datum_decoder.o
+

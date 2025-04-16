@@ -36,7 +36,7 @@ __pycache__/
 # === System files ===
 .DS_Store
 Thumbs.db
-
+*.Zone.Identifier
 # === IDE/editor ===
 .vscode/
 .idea/

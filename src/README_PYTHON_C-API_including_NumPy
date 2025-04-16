@@ -1,0 +1,39 @@
+2020 Feb
+Per far funzionare PyArray_NewFromData devi chiamare import_array()
+(ma non in costruttore... in main, dove h omesso anche Py_Initialze)
+Ora se pero` usi files dversi devi stare attento ... vedi qui sotto
+
+2020 Apr 26
+Semplificato software -> non piu` T2KMainFrame ma Loop c function
+-> postato tutto python in Loop.c file unico
+... fatto questo per vedere se OK caricare modulo ROOT (di pyRoot) in python module... ma non ha funzionato 
+__________________________________________________________________________________________________________________
+-> https://docs.scipy.org/doc/numpy/reference/c-api.array.html?highlight=import_array#importing-the-api
+
+Miscellaneous
+Importing the API
+
+In order to make use of the C-API from another extension module, the import_array function must be called. If the extension module is self-contained in a single .c file, then that is all that needs to be done. If, however, the extension module involves multiple files where the C-API is needed then some additional steps must be taken.
+
+void import_array(void)
+
+    This function must be called in the initialization section of a module that will make use of the C-API. It imports the module where the function-pointer table is stored and points the correct variable to it.
+
+PY_ARRAY_UNIQUE_SYMBOL
+
+NO_IMPORT_ARRAY
+
+    Using these #defines you can use the C-API in multiple files for a single extension module. In each file you must define PY_ARRAY_UNIQUE_SYMBOL to some name that will hold the C-API (e.g. myextension_ARRAY_API). This must be done before including the numpy/arrayobject.h file. In the module initialization routine you call import_array. In addition, in the files that do not have the module initialization sub_routine define NO_IMPORT_ARRAY prior to including numpy/arrayobject.h.
+
+    Suppose I have two files coolmodule.c and coolhelper.c which need to be compiled and linked into a single extension module. Suppose coolmodule.c contains the required initcool module initialization function (with the import_array() function called). Then, coolmodule.c would have at the top:
+
+    #define PY_ARRAY_UNIQUE_SYMBOL cool_ARRAY_API
+    #include numpy/arrayobject.h
+
+    On the other hand, coolhelper.c would contain at the top:
+
+    #define NO_IMPORT_ARRAY
+    #define PY_ARRAY_UNIQUE_SYMBOL cool_ARRAY_API
+    #include numpy/arrayobject.h
+
+

@@ -1,0 +1,445 @@
+import matplotlib.style
+import matplotlib as mpl
+import matplotlib.pyplot as plt
+import matplotlib.ticker as plticker
+import matplotlib.lines as lines
+import matplotlib.patches as patches
+import matplotlib.text as text
+import matplotlib.collections as collections
+import matplotlib.mlab as mlab
+from mpl_toolkits.axes_grid1 import ImageGrid
+from matplotlib.font_manager import FontProperties
+import numpy as np
+import sys
+# pyRoot import #########################################
+sys.path.append("/usr/opt/root/lib/root")
+#from ROOT import TCanvas, TFile, TProfile, TNtuple, TH1F, TH2F
+#from ROOT import gROOT, gBenchmark, gRandom, gSystem, Double
+
+#########################################################
+# ANCILLARY FUNCTIONS
+def q2x(q):
+#  x = -1
+#  if q > -1 & q < 1152:
+   x = q % 36
+   return x
+
+def q2y(q):
+#  x = -1
+#  if q > -1 & q < 1152:
+   x = q // 36
+   return x
+
+def xy2q(x,y):
+   q = y*36 + x
+#  if q > 1151 | q < 0:
+#      q=-1
+   return q
+
+#########################################################
+# INIT FUNCTION
+# chiamata da C per inizializzazione - histogrammi etc ...
+def drawpadinit(mypypin): 
+   global init
+#  global c1, hfile, hpx, hpxy, ntuple, histos, rannor, rndm
+#  mypypin = ntuple
+   init = 1
+   print("Python Init Function with input ", mypypin[0]," with val ",init)
+
+# Show rc file name
+#  print(matplotlib.matplotlib_fname())
+
+# Benckmark start
+## gBenchmark.Start( 'DrawPad' )
+
+# ROOT Initialize random number generator.
+#  gRandom.SetSeed()
+#  rannor, rndm = gRandom.Rannor, gRandom.Rndm
+
+# ROOT Part --- histograms should be global to be accessed from other functions  
+#  c1 = TCanvas( 'c1', 'DrawPad', 200, 10, 700, 500 )
+#  c1.SetGrid()
+#  fun1 = TF1( 'fun1', 'abs(sin(x)/x)', 0, 10 )
+#  fun1.Draw()
+#  raw_input("Press Enter to continue...")
+
+# ROOT open files
+#  hfile = gROOT.FindObject( 'py-hsimple.root' )
+#  if hfile:
+#     hfile.Close()
+#  hfile = TFile( 'pyRoot.root', 'RECREATE', 'ROOT file with histograms' )
+
+# ROOT Create histograms, ntuple
+#  hpx    = TH1F( 'hpx', 'This is the px distribution', 100, -4, 4 )
+#  hpxy   = TH2F( 'hpxy', 'py vs px', 40, -4, 4, 40, -4, 4 )
+#  ntuple = TNtuple( 'ntuple', 'ntuple', 'px:py:pz:random:i' )
+
+# ROOT For speed, bind and cache the Fill member functions,
+#  histos = [ 'hpx', 'hpxy', 'ntuple' ]
+#  for name in histos:
+##    exec('global %sFill' % name)
+#     exec('%sFill = %s.Fill' % (name,name))
+
+# ROOT TCanvas is not refreshed in other functions -> close and reopen
+#  c1.Close()
+
+   return 1
+
+#########################################################
+# EXIT FUNCTION
+# chiamata da C per chiudere - histogrammi etc...
+def drawpadexit(mypypin):
+   global init 
+#  global c1, hfile, hpx, hpxy, ntuple, histos, rannor, rndm
+## for name in histos:
+##    exec('global %sFill' % name)
+
+#  mypypin = ntuple
+   print("Python Exit Function with input ", mypypin[0]," with prev val ",init)
+   init = 3 # exit
+
+# ROOT Destroy member functions cache.
+#  for name in histos:
+#     exec('del %sFill' % name)
+#  del histos
+
+# ROOT print(c1)
+#  c1 = TCanvas( 'c1', 'DrawPad', 200, 10, 700, 500 )
+#  c1.SetGrid()
+#  c1.Modified()
+#  c1.Update()
+#  hpx.Draw()
+#  raw_input("Press Enter to continue...")
+#  c1.Close()
+
+# ROOT write files
+#  hfile = gROOT.FindObject( 'py-hsimple.root' )
+
+# Benckmark end
+## gBenchmark.Show( 'hsimple' )
+
+   return 1
+
+#########################################################
+# LOOP FUNCTION
+# chiamata da C per ogni evento
+# global variables sono viste da altre funzioni,
+# ...funzioni anche se chiamate in momenti diversi !!!
+def drawpad(p,q,a,t,wf):
+   global RetVal 
+   global init
+#  global c1, hfile, hpx, hpxy, ntuple, histos, rannor, rndm
+## for name in histos:
+##    exec('global %sFill' % name)
+
+   RetVal = 1
+   print("Python Loop Function with prev val ",init)
+   init = 2
+
+# ROOT Test
+#  px, py = Double(), Double()
+#  for i in range( 100 ):
+#     # Generate random values
+#     rannor( px, py )
+#     pz = px*px + py*py
+#     random = rndm(1)
+   
+#     hpx.Fill( px )
+#     hpxy.Fill( px, py )
+#     ntuple.Fill( px, py, pz, random, i )
+   
+## if gSystem.ProcessEvents():            # allow user interrupt
+##    break
+ 
+# ROOT Update display
+#  c1 = TCanvas( 'c1', 'DrawPad', 200, 10, 700, 500 )
+#  c1.SetGrid()
+#  hpx.Draw()
+#  c1.Modified()
+#  c1.Update()
+#  raw_input("Press Enter to continue...")
+#  c1.Close()
+   
+   print (" -> Active pads ", p[0])
+#  for i in range(0, p[0]):
+#     print (q[i],a[i],t[i])
+
+#  plt.scatter(x, y, c=colors, marker='s', s=sizes, alpha=0.3, cmap='viridis')
+
+#  for i in range(0, p[0]):
+#     print (q[i],t[i],a[i])
+
+   if p[0] < 1:
+      return p[0]
+
+   def q2p(qq):
+      ppq=-1
+      for i in range (0,p[0]):
+         if qq == q[i]:
+            ppq = i
+      return ppq
+
+# ---------------------------------------------
+# DRAWPAD - DEFAULT
+# ---------------------------------------------
+
+# ---------------------------------------------
+# sottrazione del minimo in ampiezze -> TODO
+# ---------------------------------------------
+#  for pp in range(0, p[0]):
+#     nwf=np.array(wf[pp])
+#     cwf=np.nonzero(nwf>0)[0] #core waveform #np.nonzero e` 
+#     tmin=np.take(cwf,0)
+#     tmax=np.take(cwf,-1)
+#     deltat=len(cwf)
+#     print(tmin,tmax,deltat)
+#     wfmin=np.min(nwf[cwf])
+#     zwf=np.where(nwf>0,nwf-wfmin,0)
+
+# ---------------------------------------------
+#  fig, axi = plt.subplots(2,2)
+   fig=plt.figure()
+   fig.set_size_inches(6, 5)
+
+# ---------------------------------------------
+   n1 = p[0]
+   x1 = np.zeros(n1)
+   y1 = np.zeros(n1)
+   c1 = np.zeros(n1)
+   s1 = np.zeros(n1)
+   for i in range(0, n1):
+      x1[i] = q[i] % 36
+      y1[i] = q[i] // 36
+      c1[i] = float(a[i]) / 4096
+
+   plt.subplot(2,2,1)
+   plt.scatter(x1, y1, c=c1, marker='s', cmap='jet', picker=1)
+   plt.colorbar();  # show color scale
+   plt.xlim(0,36)
+   plt.ylim(0,32)
+
+# ---------------------------------------------
+   n2 = p[0]
+   x2 = np.zeros(n2)
+   y2 = np.zeros(n2)
+   c2 = np.zeros(n2)
+   s2 = np.zeros(n2)
+   for i in range(0, n2):
+#     x2[i] = q[i] % 36
+#     y2[i] = q[i] // 36
+      y2[i] = q[i] // 36
+      x2[i] = t[i]
+      c2[i] = a[i] / 100
+ 
+   plt.subplot(2,2,2)
+#  plt.scatter(x2, y2, c=c2, s=c2, alpha=0.3, cmap='seismic')
+#  plt.xlim(0,36)
+#  plt.ylim(0,32)
+
+   plt.scatter(x2, y2, c=c2, marker='s', cmap='jet')
+   plt.colorbar();  # show color scale
+   plt.xlim(0,510)
+   plt.ylim(0,32)
+# ---------------------------------------------
+   n3 = p[0]
+   x3 = np.zeros(n2)
+   y3 = np.zeros(n2)
+   c3 = np.zeros(n2)
+   s3 = np.zeros(n2)
+   for i in range(0, n3):
+      x3[i] = q[i] % 36
+      y3[i] = t[i]
+      c3[i] = a[i] / 100
+ 
+   plt.subplot(2,2,3)
+   plt.scatter(x3, y3, c=c3, marker='s', cmap='jet')
+   plt.colorbar();  # show color scale
+   plt.xlim(0,36)
+   plt.ylim(0,510)
+
+# ---------------------------------------------
+   n4 = p[0]
+   x4 = np.zeros(n4)
+   y4 = np.zeros(n4)
+   c4 = np.zeros(n4)
+   s4 = np.zeros(n4)
+   for i in range(0, n4):
+      x4[i] = q[i] % 36
+      y4[i] = q[i] // 36
+      c4[i] = float(t[i]) / 510.0 
+ 
+   plt.subplot(2,2,4)
+   line1 = plt.scatter(x4, y4, c=c4, marker='s', cmap='jet')
+   plt.colorbar();  # show color scale
+   plt.xlim(0,36)
+   plt.ylim(0,32)
+# ---------------------------------------------
+# FUNCTION SHOW WAVEFORMS 
+# ---------------------------------------------
+   def showwf():
+
+# ---------------------------------------------
+# ... _on_key da completare !!! -> TODO
+# ---------------------------------------------
+      def showwf_on_key(event):
+         if event.key == "q": # chiude comunque la finestra
+            RetVal=1
+         elif event.key == "n":
+            RetVal=1
+            plt.close(event.canvas.figure)  
+         return True
+      
+      font = FontProperties()
+      font.set_family('serif')
+      font.set_name('Times New Roman')
+      font.set_style('italic')
+#     ax2.set_xlabel('time [s]', fontsize='large', fontweight='bold')
+#     ax2.set_ylabel('Damped oscillation [V]', fontproperties=font)
+#     for tick in ax2.get_xticklabels(): tick.set_fontname("Dejavu Serif") tick.set_fontstyle("italic")
+#     for tick in ax2.get_yticklabels(): tick.set_fontname("Dejavu Serif")
+
+      fig2, ax2 = plt.subplots()
+      fig2.set_size_inches(7, 5)
+      ax2.set(xlim=(0, 510), ylim=(-20, 4120))
+      ax2.xaxis.set_major_locator(plticker.MultipleLocator(base=100))
+      ax2.xaxis.set_minor_locator(plticker.MultipleLocator(base=100))
+#     ax2.grid(True, linewidth=0.3,linestile=':',color="black")
+      ax2.grid(True) # default modificato in rc file 
+      ax2.spines['right'].set_color('none')
+      ax2.spines['top'].set_color('none')
+      plt.xticks(fontproperties=font)
+      plt.yticks(fontproperties=font)
+      xwf=range(len(wf[0]))
+      line0 = lines.Line2D([0,0],[0,0], lw=0.6, color='black', axes=ax2)
+      ax2.add_line(line0)
+      line1 = lines.Line2D([0,0],[0,0], lw=0.6, color='black', axes=ax2)
+      ax2.add_line(line1)
+      line2, =ax2.plot(xwf,wf[0],linewidth=0.8,color="brown")
+# inset
+#     ax2ins = ax2.inset_axes([20., 1000., 100., 1500.])
+#     line3, =ax2ins.plot(xwf,wf[0],linewidth=0.8,color="brown")
+# loop sulle pad con segnale ---------------------------
+      for pp in range(0, p[0]):
+# analisi waveforms ------------------------------------
+         nwf=np.array(wf[pp])
+         swf=np.sort(nwf)
+         iwf=np.argsort(nwf)
+# 
+         cwf=np.nonzero(nwf>0)[0] #core waveform #np.nonzero e` 
+         tmin=np.take(cwf,0)
+         tmax=np.take(cwf,-1)
+         deltat=len(cwf)
+         print(tmin,tmax,deltat)
+         wfmin=np.min(nwf[cwf])
+         zwf=np.where(nwf>0,nwf-wfmin,0)
+
+# primo plot -------------------------------------------
+         line0.set_data([tmin,tmin],[0,2000])
+         line1.set_data([tmax,tmax],[0,2000])
+         line2.set_ydata(zwf)
+#        line3.set_ydata(zwf)
+         fig2.canvas.draw()
+         fig2.canvas.flush_events()
+         plt.waitforbuttonpress()
+
+# secondo plot -----------------------------------------
+#        line2.set_ydata(swf)
+#        fig2.canvas.draw()
+#        fig2.canvas.flush_events()
+#        plt.waitforbuttonpress()
+
+#        plt.show(fig2) # non usi perche` blocca
+#        plt.draw() # puoi usare in alternativa a canvas.draw
+# end loop sulle pad con segnale ------------------------
+      plt.close(fig2) 
+
+      return True
+# ---------------------------------------------
+   def ondclick(event):
+#     print('%s click: button=%d, x=%d, y=%d, xdata=%f, ydata=%f' %
+#         ('double' if event.dblclick else 'single', event.button,
+#         event.x, event.y, event.xdata, event.ydata))
+      if event.dblclick:
+#        plt.close(fig1) # se usi questo allora onclick2 deve essere nested 
+         plt.close(event.canvas.figure) # questo evita uso di nested ... potrebbe esserci solo una onclick ...
+      return True
+
+   def onclick(event):
+#     if plt.fignum_exists(fig1.number):
+#        plt.close(fgi1.number)
+
+      mevent=event.mouseevent
+      index = event.ind
+      ind = index[0]
+
+#     fig= plt.gcf() # in nested fuction, conosci gia la figura 
+#     print('pick : ind=%d, x(ind)=%f, y(ind)=%f,' % (ind,x1[ind],y1[ind]))
+      print(index)
+      px = q2x(q[ind])
+      py = q2y(q[ind])
+
+      fig1, ax1 = plt.subplots(5,5)
+      fig1.set_size_inches(8, 8)
+
+      for i in range(0, 5):
+         for j in range(0, 5):
+            ppx=px+i-2
+            ppy=py+j-2
+            pad = xy2q(ppx,ppy) 
+#           if pad > -1:
+            pp = q2p(pad)
+            print ("warning picking too many",pad,ppx,ppy,pp)
+            jj=2-j
+            ii=i
+            if pp > -1:
+               ax1[jj][ii].xaxis.set_major_locator(plticker.MultipleLocator(base=100))
+               ax1[jj][ii].xaxis.set_minor_locator(plticker.MultipleLocator(base=100))
+               ax1[jj][ii].plot(wf[pp],linewidth=2,color="black")
+               ax1[jj][ii].grid(True, linewidth=1,color="cyan")
+
+      eid = fig1.canvas.mpl_connect('button_press_event', ondclick)
+      fig1.show()
+# !! must use fig1.show() here ... otherwise when after closing fig1 with doubleclick doesnot open even fig anymore !!! 
+#     plt.show(fig1)
+
+      return True
+
+   def on_key(event):
+      print('you pressed key', event.key, event.xdata, event.ydata)
+      global RetVal
+      if event.key == "q": # CLOSE (ANYWAY) THE CANVAS
+         RetVal=1
+         #plt.close(event.canvas.figure) # non serve per "q"
+         #plt.close(fig) # qui va bene anche questo
+      elif event.key == "n": # NEXT EVENT
+         RetVal=1
+         plt.close(event.canvas.figure)  
+      elif event.key == "escape": # EXIT PROGRAM
+         RetVal=0
+         plt.close(event.canvas.figure) 
+      elif event.key == "s": # SAVE CANVAS
+         RetVal=1
+         plt.close(event.canvas.figure) 
+      elif event.key == "w": # WAVEFORM PLOTS
+         showwf()
+
+#     print('return value',RetVal)
+      return True
+
+   eid = fig.canvas.mpl_connect('key_press_event', on_key)
+   cid = fig.canvas.mpl_connect('pick_event', onclick)
+   did = fig.canvas.mpl_connect('button_press_event', ondclick)
+
+   plt.show()
+
+# ---------------------------------------------
+#  RETURN
+# ---------------------------------------------
+#  print('return value',RetVal)
+   if RetVal == 0:
+      ReturnVal = 0
+   else:
+      ReturnVal = 1
+
+   return ReturnVal
+

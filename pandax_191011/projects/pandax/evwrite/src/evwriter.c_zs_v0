@@ -1,0 +1,236 @@
+#include "evwriter.h"
+#include "frame.h"
+#include "datum_decoder.h"
+
+#include "Mapping.h"
+#include "DAQ.h"
+#include "Pads.h"
+#include "Pixel.h"
+#include "T2KConstants.h"
+
+using namespace std;
+
+DAQ daq;
+Mapping T2K;
+Pads padPlane;
+int Card[36][32];
+int Chip[36][32];
+int Chan[36][32];
+
+/*******************************************************************************
+ * Mapping and Useful functions
+ * *******************************************************************************/
+int padNum(int i, int j){return(j*geom::nPadx+i);}
+int iFrompad(int padnum){return(padnum%geom::nPadx);}
+int jFrompad(int padnum){return(padnum/geom::nPadx);}
+
+void InitMaps() {
+  // DAQ daq;
+  daq.loadDAQ();
+  cout << "...DAQ loaded successfully" << endl;
+  // Mapping T2K;
+  T2K.loadMapping();
+  cout << "...Mapping loaded succesfully." << endl;
+  // Pads padPlane;
+  padPlane.loadPadPlane(daq, T2K);
+  cout << "...Pad plane loaded succesfully." << endl;
+	
+  for (int i=0;i<36;i++){ for (int j=0;j<32;j++){
+    Card[i][j]=-1; Chip[i][j]=-1; Chan[i][j]=-1;
+  }}
+
+  for (int car=0;car<4;car++){ for (int chi=0;chi<4;chi++){ for (int cha=3;cha<79;cha++){
+  if (cha != 15 && cha != 28 && cha != 53 && cha !=66) {
+
+  int x = T2K.i(car, chi, daq.connector(cha)); int y = T2K.j(car, chi, daq.connector(cha));
+	
+  if(Card[x][y] < 0) { Card[x][y]=car; }else{ printf("Card %d %d already assigned \n",x,y); }
+  if(Chip[x][y] < 0) { Chip[x][y]=car; }else{ printf("Chip %d %d already assigned \n",x,y); }
+  if(Chan[x][y] < 0) { Chan[x][y]=car; }else{ printf("Chan %d %d already assigned \n",x,y); }
+
+  //printf(" Card %d, Chip %d, Chan %d -> pad (%d,%d)\n",car, chi, cha, x,y);
+
+  }}}}
+
+  return;
+}
+  
+void TestMaps() {
+  printf("test maps \n");
+  int car = 1;
+  int chi = 1;
+  int cha = 1;
+  int x = T2K.i(car, chi, daq.connector(cha)); int y = T2K.j(car, chi, daq.connector(cha));
+  printf(" Card %d, Chip %d, Chan %d -> pad (%d,%d)\n",car, chi, cha, x,y);
+  printf(" pad (%d, %d) -> Card %d, Chip %d, Chan %d \n",x,y, Card[x][y], Chip[x][y], Chan[x][y]);
+  return;
+}
+
+struct tm *RunTime;
+time_t tim;
+int runnumber;
+int subrunnumber;
+char *fpname;
+char pathdir[100];
+char sdate[256],*date;
+char srun[10],*run;
+char ssubr[10],*subr;
+char sdir[256],rdir[256];
+char sstrg[100],*strg;
+char cmd[256];
+FILE *fpout;
+
+void InitIO() {
+  sprintf(pathdir,".");
+  //sprintf(sdir,"%srun%.5d/",pathdir,runnumber);
+  sprintf(sdir,"%s/MC",pathdir);
+  sprintf(srun,"_%.5d",runnumber);
+  run = strcat(srun,"");
+  sprintf(ssubr,"_%.3d",subrunnumber);
+  subr = strcat(ssubr,"");
+  sprintf(sdate,"%.4d_%.2d_%.2d-%.2d_%.2d_%.2d",
+		  (RunTime->tm_year)+1900,
+		  RunTime->tm_mon+1,
+		  RunTime->tm_mday,
+		  RunTime->tm_hour,
+		  RunTime->tm_min,
+		  RunTime->tm_sec);
+  date = strcat(sdate,"");
+
+  fpname = (char *)malloc(256*sizeof(char));
+  memcpy(fpname,sdir,256*sizeof(char));
+//fpname = strcat(fpname,date);
+  fpname = strcat(fpname,run);
+  fpname = strcat(fpname,subr);
+  fpname = strcat(fpname,".acq");
+  printf("file name %s \n",fpname);
+  return;
+}
+
+void TermIO() {
+  free(fpname);
+  return;
+}
+
+size_t BUFLEN=100000000;
+uint8_t* buf; //dynamic (heap) 
+long wbuf;
+
+int nEvents;
+
+#define NPADMAX 1152
+#define NPULMAX 
+#define 
+ xPad[nPads]
+ yPad[nPads]
+ nPuls[nPads]
+ nBins[nPads][nPuls]
+ TBI[nPads][nPuls]
+ ADC[nPads][nPuls][nBins]
+
+/*******************************************************************************
+ Main
+*******************************************************************************/
+int main(int argc, char **argv) {
+
+// init 
+  tim = time(0);
+  RunTime = (struct tm*) localtime(&tim);
+  runnumber = 10000;
+  nEvents = 10;
+
+// mapping
+  InitMaps();
+  TestMaps();
+// i/o
+  InitIO();
+  fpout = fopen(fpname,"w");
+
+// dynamic buffer allocation
+  buf = (uint8_t*)malloc(BUFLEN);
+
+// new event 
+  for (int nEvt=0; nEvt<nEvents; nEvt++){
+    unsigned short datum;
+    uint64_t timestamp;
+
+    timestamp = 0x0000123456789999;
+    wbuf = 0;
+ 
+// event header 
+    datum = 0xFFFF & (unsigned short) PFX_START_OF_EVENT;  
+    memcpy(buf+wbuf, &datum, sizeof(datum)); wbuf+=sizeof(datum);
+ 
+    datum = 0xFFFF & ((timestamp & 0x00000000FFFF) >> 0);  
+    memcpy(buf+wbuf, &datum, sizeof(datum)); wbuf+=sizeof(datum);
+    datum = 0xFFFF & ((timestamp & 0x0000FFFF0000) >> 16);  
+    memcpy(buf+wbuf, &datum, sizeof(datum)); wbuf+=sizeof(datum);
+    datum = 0xFFFF & ((timestamp & 0xFFFF00000000) >> 32);  
+    memcpy(buf+wbuf, &datum, sizeof(datum)); wbuf+=sizeof(datum);
+ 
+    datum = 0xFFFF & ((nEvt & 0x0000FFFF) >> 0);  
+    memcpy(buf+wbuf, &datum, sizeof(datum)); wbuf+=sizeof(datum);
+    datum = 0xFFFF & ((nEvt & 0xFFFF0000) >> 16);  
+    memcpy(buf+wbuf, &datum, sizeof(datum)); wbuf+=sizeof(datum);
+ 
+// nPads
+// xPad[nPads]
+// yPad[nPads]
+// nPuls[nPads]
+// nBins[nPads][nPuls]
+// TBI[nPads][nPuls]
+// ADC[nPads][nPuls][nBins]
+  
+// data 
+      for (int nPad=0;nPad < nPads;nPad++){
+        int nDat = 0;
+        if(nPuls[nPad] != 0) {
+	int x = xPad(nPad);
+	int y = yPad(nPad);
+	nCard = Card[x][y];
+	nChip = Chip[x][y];
+	nChan = Chan[x][y];
+        datum = 0xFFFF & (PFX_EXTD_CARD_CHIP_CHAN_HIT_IX);  
+        memcpy(buf+wbuf, &datum, sizeof(datum)); wbuf+=sizeof(datum);
+	nDat+=1;
+        datum = 0xFFFF & (((0x1F & nCard) << 11) | ((0xF & nChip) << 7)  | (0xBF & nChan));  
+        memcpy(buf+wbuf, &datum, sizeof(datum)); wbuf+=sizeof(datum);
+	nDat+=1;
+        for (int nPul=0;nPul < nPuls[nPad];nPul++) {
+	  if(nBins[nPad][nPul] != 0) {
+	    (unsigned short) tbi = TBI[nPad][nPul];
+            datum = 0xFFFF & (PFX_TIME_BIN | (0x1FF & tbi));  
+            memcpy(buf+wbuf, &datum, sizeof(datum)); wbuf+=sizeof(datum);
+	    nDat+=1;
+            for (int nBin=0;nBin < nBin[nPad][nPul];nBin++) {
+              (unsigned short) adc = ADC[nPad][nPul][nBin];
+              datum = 0xFFFF & (PFX_ADC | (0xFFF & adc));  
+              memcpy(buf+wbuf, &datum, sizeof(datum)); wbuf+=sizeof(datum);
+	      nDat+=1;
+	    }
+	  }
+	}
+      }
+      if (nDat % 2 == 1) {
+        datum = 0x0;
+        memcpy(buf+wbuf, &datum, sizeof(datum)); wbuf+=sizeof(datum);
+      }
+    }
+  
+    printf("datum %x \n",datum);
+    printf("buf len %d \n",wbuf);
+ 
+    if (fwrite(buf,wbuf,1,fpout) != 1){
+      printf("Error writing to file \n");
+    }
+
+  } // nEvt loop
+
+// term IO
+  fclose(fpout);
+  TermIO();
+
+  free(buf);
+
+  return(0);
+}
