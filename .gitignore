@@ -1,0 +1,45 @@
+### GIT IGNORE FILE ###
+# === Binary and object outputs ===
+bin/
+obj/
+
+# === Object and compiled files ===
+*.o
+*.obj
+*.exe
+*.out
+*.a
+*.so
+*.dll
+
+# === Python ===
+__pycache__/
+*.py[cod]
+*.ipynb_checkpoints
+
+# === temp and log files ===
+*.log
+*.tmp
+*.dat
+*.csv
+
+# === Generated images or graphs ===
+*.png
+*.pdf
+*.jpg
+
+# === Backup, swap ed editor ===
+*~
+*.swp
+*.bak
+
+# === System files ===
+.DS_Store
+Thumbs.db
+
+# === IDE/editor ===
+.vscode/
+.idea/
+*.code-workspace
+
+
