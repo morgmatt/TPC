@@ -8,6 +8,7 @@ export PYTHONPATH="./:./pydraw/"
 
 if [ $compile==1 ]
 then
+	mkdir bin obj
 	cd $this_folder/monitor
 	make clean
 	make

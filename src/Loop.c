@@ -318,7 +318,7 @@ int Loop(int w,int h) {
    if (!indexP) { fprintf(stderr, "Error index 7\n");}
    if (PyTuple_SetItem(pTuplP, 0, indexP)<0) { fprintf(stderr, "Error index 8\n");}
 
-   if (pModule != NULL & pFunc != NULL) {
+   if (pModule != NULL && pFunc != NULL) {
        if(pFunc && PyCallable_Check(pFunc)) {
            pArgs = PyTuple_New(1);
            // pValue reference stolen here: 
@@ -396,7 +396,7 @@ int Loop(int w,int h) {
       if (ret == 0) done = false;
    }
 
-// PYTHON EXIT FUNCTION
+   // PYTHON EXIT FUNCTION
    Py_XDECREF(pFunc); // forse va fatta se cambi pFunc // in codice originale ... ma non rialloco ogni volta pFunc !!!
    pFunc = PyObject_GetAttrString(pModule, "drawpadexit");
 
@@ -442,7 +442,7 @@ int Loop(int w,int h) {
      Py_DECREF(pModule);
   }
 
-// PYTHON EXIT  
+  // PYTHON EXIT  
   Py_Finalize(); // moved in main
 
   fclose(fpout);

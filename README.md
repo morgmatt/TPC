@@ -14,7 +14,7 @@ Dependencies necessary for the compilation
 
 ### COMPILING AND RUNNING ###
 To compile the project go to the monitor/ folder and modify lines 16-17 of the Makefile opportunely with the correct version of Python installed. 
-
+- [mkdir bin obj]
 - [cd monitor]
 - [make clean]
 - [make]
