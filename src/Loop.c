@@ -179,6 +179,11 @@ void scan() {
    // Scan the file
    DatumContext_Init(&dc, param.sample_index_offset_zs);
 
+   //ROOT writer initialization
+   RootWriter writer("output.root");
+   short PadAmpl[geom::nPadx][geom::nPady][n::samples]={};
+   int evID;
+
    int err;
    bool done = true;
    int prevEvnum = -1;
@@ -233,7 +238,25 @@ void scan() {
                      prevEvnum = evnum;
                   }
                }
-               else if (dc.ItemType==IT_ADC_SAMPLE){}
+               else if (dc.ItemType==IT_ADC_SAMPLE){
+                  if (dc.ChannelIndex!=15 && 
+                     dc.ChannelIndex!=28 &&
+                     dc.ChannelIndex!=53 && 
+                     dc.ChannelIndex!=66 && 
+                     dc.ChannelIndex >2  && 
+                     dc.ChannelIndex <79) {
+                 
+                     // fill the branches
+                     evID = (int) dc.EventNumber;
+                     int x = T2K.i(dc.CardIndex, dc.ChipIndex, daq.connector(dc.ChannelIndex));
+                     int y = T2K.j(dc.CardIndex, dc.ChipIndex, daq.connector(dc.ChannelIndex));
+                     int a = (int)dc.AbsoluteSampleIndex;
+                     double b = (double)dc.AdcSample;
+                     PadAmpl[x][y][a] = b;
+                  }
+                  //Adding the event to ROOT TTree
+                  writer.AddEvent(evID,PadAmpl);
+               }
                else if (dc.ItemType==IT_DATA_FRAME){}
                else if (dc.ItemType==IT_END_OF_FRAME){}
                else if (dc.ItemType==IT_MONITORING_FRAME){}
@@ -256,6 +279,9 @@ void scan() {
          }
       }
    }
+
+   //Closing ROOT file
+   writer.Close();
 
    // Show final results
    printf("\n");
@@ -388,9 +414,6 @@ int Loop(int w,int h) {
    // Fill in histo
    DatumContext_Init(&dc, param.sample_index_offset_zs);
 
-   //ROOT writer creation
-   RootWriter writer("output.root");
-
    // Loop Core
    done = true;
    iEvent = -1;
@@ -398,12 +421,10 @@ int Loop(int w,int h) {
       int ret;
       ret = 1;
       iEvent += 1;
-      ret = AnalyzeEvent(iEvent, writer);
+      ret = AnalyzeEvent(iEvent);
       if (ret == 0) done = false;
    }
 
-   //Closing ROOT file
-   writer.Close();
 
    // PYTHON EXIT FUNCTION
    Py_XDECREF(pFunc); // forse va fatta se cambi pFunc // in codice originale ... ma non rialloco ogni volta pFunc !!!
@@ -459,7 +480,7 @@ int Loop(int w,int h) {
   return 1;
 }
 
-int AnalyzeEvent(int ev0, RootWriter& writer) {
+int AnalyzeEvent(int ev0) {
    int ev,evnum,ret;
    PyObject *pArgs, *pValue;
    PyObject *pTuplAmp, *pTuplTime, *pTuplQ, *pTuplP, *pTuplWF;
@@ -564,10 +585,6 @@ int AnalyzeEvent(int ev0, RootWriter& writer) {
                    int channel = (int)dc.ChannelIndex;
                    ADCAmpl[card][chip][channel][a] = b;
                    PadAmpl[x][y][a] = b;
-
-                   //Adding the event to ROOT TTree
-                   writer.AddEvent(ev,PadAmpl);
-
                }
             }
             else if (dc.ItemType==IT_DATA_FRAME){}

@@ -6,7 +6,7 @@
 
 RootWriter::RootWriter(const std::string& filename)
 {
-    file = new TFile(filename.c_str(), "RECREATE");
+    file = new TFile(filename.c_str(), "RECREATE", "", 4);
     if(!file){
         std::cerr << "Error in opening of ROOT file " << filename << std::endl;
         isOpen = false;
@@ -15,7 +15,7 @@ RootWriter::RootWriter(const std::string& filename)
 
     tree = new TTree("events", "Event data");
     tree->Branch("eventID", &eventID, "eventID/I");
-    tree->Branch("waveform", data, Form("data[%d][%d][%d]/I",geom::nPadx,geom::nPady,n::samples));
+    tree->Branch("waveform", data, Form("data[%d][%d][%d]/S",geom::nPadx,geom::nPady,n::samples));
     
     isOpen = true;
 }
@@ -25,7 +25,7 @@ RootWriter::~RootWriter()
     Close();
 }
 
-void RootWriter::AddEvent(int ev, const int val[geom::nPadx][geom::nPady][n::samples])
+void RootWriter::AddEvent(int ev, const short val[geom::nPadx][geom::nPady][n::samples])
 {
     if(!isOpen) return;
     eventID = ev;

@@ -2,10 +2,10 @@
 #define Loop_h
 
 #include "T2KConstants.h"
-#include "RootWriter.h"
+
 
 int Loop(int w,int h);
-int AnalyzeEvent(int ev0, RootWriter& writer);
+int AnalyzeEvent(int ev0);
 void scan();
 
 #endif

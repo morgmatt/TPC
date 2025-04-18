@@ -12,14 +12,14 @@ private:
     TFile* file;
     TTree* tree;
     bool isOpen;
-    int data[geom::nPadx][geom::nPady][n::samples];
+    short data[geom::nPadx][geom::nPady][n::samples];
     int eventID;
 
 public:
     RootWriter(const std::string& filename);
     ~RootWriter();
 
-    void AddEvent(int ev, const int val[geom::nPadx][geom::nPady][n::samples]);
+    void AddEvent(int ev, const short val[geom::nPadx][geom::nPady][n::samples]);
     void Close();
 };
 
