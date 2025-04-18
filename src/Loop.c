@@ -36,6 +36,9 @@ PyObject *pName, *pModule, *pFunc;
 //PyObject *pTupl, *pTuplAmp, *pTuplTime, *pTuplQ, *pTuplP, *pTuplWF;
 //PyObject *indexA, *indexT, *indexX, *indexY, *indexQ, *indexP, *indexWF;
 
+//ROOT WRITER
+#include "RootWriter.h"
+
 using namespace std;
 
 double ADCvsTIME[n::pads][n::samples];
@@ -385,6 +388,9 @@ int Loop(int w,int h) {
    // Fill in histo
    DatumContext_Init(&dc, param.sample_index_offset_zs);
 
+   //ROOT writer creation
+   RootWriter writer("output.root");
+
    // Loop Core
    done = true;
    iEvent = -1;
@@ -392,9 +398,12 @@ int Loop(int w,int h) {
       int ret;
       ret = 1;
       iEvent += 1;
-      ret = AnalyzeEvent(iEvent);
+      ret = AnalyzeEvent(iEvent, writer);
       if (ret == 0) done = false;
    }
+
+   //Closing ROOT file
+   writer.Close();
 
    // PYTHON EXIT FUNCTION
    Py_XDECREF(pFunc); // forse va fatta se cambi pFunc // in codice originale ... ma non rialloco ogni volta pFunc !!!
@@ -450,7 +459,7 @@ int Loop(int w,int h) {
   return 1;
 }
 
-int AnalyzeEvent(int ev0) {
+int AnalyzeEvent(int ev0, RootWriter& writer) {
    int ev,evnum,ret;
    PyObject *pArgs, *pValue;
    PyObject *pTuplAmp, *pTuplTime, *pTuplQ, *pTuplP, *pTuplWF;
@@ -555,6 +564,10 @@ int AnalyzeEvent(int ev0) {
                    int channel = (int)dc.ChannelIndex;
                    ADCAmpl[card][chip][channel][a] = b;
                    PadAmpl[x][y][a] = b;
+
+                   //Adding the event to ROOT TTree
+                   writer.AddEvent(ev,PadAmpl);
+
                }
             }
             else if (dc.ItemType==IT_DATA_FRAME){}

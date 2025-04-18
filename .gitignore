@@ -23,10 +23,11 @@ __pycache__/
 *.dat
 *.csv
 
-# === Generated images or graphs ===
+# === Generated images, root files or graphs ===
 *.png
 *.pdf
 *.jpg
+*.root
 
 # === Backup, swap ed editor ===
 *~

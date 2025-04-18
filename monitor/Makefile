@@ -19,13 +19,13 @@ PYLDFLAGS = $(shell /usr/bin/python3.10-config --embed --ldflags)
 # C++ compiler
 #CXX        	= g++ -std=c++11 -O2 -lm -lrt -lpthread -fPIE
 CXX        	= g++ -std=c++11 -g -lm -lrt -lpthread -fPIE
-#CXXFLAGS   	= -W -Wall -Wextra -pedantic $(PYCCFLAGS) $(ROOTCFLAGS)
-CXXFLAGS   	= -W -Wall -Wextra -pedantic $(PYCCFLAGS)
-#LDFLAGS    	= $(PYLDFLAGS) $(ROOTLDFLAGS) $(ROOTLIBS) $(ROOTGLIBS) -lMinuit
-LDFLAGS    	= $(PYLDFLAGS) 
+CXXFLAGS   	= -W -Wall -Wextra -pedantic $(PYCCFLAGS) $(ROOTCFLAGS)
+#CXXFLAGS   	= -W -Wall -Wextra -pedantic $(PYCCFLAGS)
+LDFLAGS    	= $(PYLDFLAGS) $(ROOTLDFLAGS) $(ROOTLIBS) $(ROOTGLIBS) -lMinuit
+#LDFLAGS    	= $(PYLDFLAGS) 
 
-#INCLUDES  	= -I$(SRCDIR) $(ROOTCFLAGS)
-INCLUDES  	= -I$(SRCDIR)
+INCLUDES  	= -I$(SRCDIR) $(ROOTCFLAGS)
+#INCLUDES  	= -I$(SRCDIR)
 CXXFLAGS   	+= $(INCLUDES)
 
 $(info Beginning of compilation)

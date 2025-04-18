@@ -1,11 +1,10 @@
 #ifndef ROOT_WRITER_H
 #define ROOT_WRITER_H
 
+#include <T2KConstants.h>
 #include <string>
-
-constexpr int NX = 30;
-constexpr int NY = 16;
-constexpr int NSAMPLES = 100;
+#include <TFile.h>
+#include <TTree.h>
 
 class RootWriter
 {
@@ -13,14 +12,14 @@ private:
     TFile* file;
     TTree* tree;
     bool isOpen;
-    double data[NX][NY][NSAMPLES];
+    int data[geom::nPadx][geom::nPady][n::samples];
     int eventID;
 
 public:
     RootWriter(const std::string& filename);
     ~RootWriter();
 
-    void AddEvent(int eventID, const double data[NX][NY][NSAMPLES]);
+    void AddEvent(int ev, const int val[geom::nPadx][geom::nPady][n::samples]);
     void Close();
 };
 
