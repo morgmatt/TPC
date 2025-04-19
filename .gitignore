@@ -1,7 +1,9 @@
 ### GIT IGNORE FILE ###
-# === Binary and object outputs ===
+# === Binary and object outputs, data folders ===
 bin/
 obj/
+data/
+root_data/
 
 # === Object and compiled files ===
 *.o

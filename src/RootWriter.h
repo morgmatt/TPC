@@ -9,13 +9,13 @@
 class RootWriter
 {
 private:
-    TFile* file;            //Output file
-    TTree* tree;            //Output TTree
-    bool isOpen;            //
+    TFile* file;                                        //Output file
+    TTree* tree;                                        //Output TTree
+    bool isOpen;                                        //
 
-    int eventID;            //Event number
-    short data[geom::nPadx][geom::nPady][n::samples]; //waveforms
-    short MaxAmpl[geom::nPadx][geom::nPady];  //amplitude max value for each pad
+    int eventID;                                        //Event number
+    short data[geom::nPadx][geom::nPady][n::samples];   //waveforms
+    short MaxAmpl[geom::nPadx][geom::nPady];            //amplitude max value for each pad
 
 public:
     RootWriter(const std::string& filename);

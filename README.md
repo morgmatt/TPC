@@ -46,3 +46,7 @@ Actions by pushing keys or mouse actions:
    and some histograms related to the event
    - q or Esc exit back to main window 
    
+### SAVE DATA TO ROOT ###
+Added RootWriter class to save the data in ROOT format. Implementation via minimal modification of the scan() function in Loop.c.
+The ROOT file is generated in a root_data/ folder (can be modified).
+The RootWriter could be used also for analysis.

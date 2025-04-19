@@ -180,8 +180,17 @@ void scan() {
    DatumContext_Init(&dc, param.sample_index_offset_zs);
 
    //ROOT writer initialization
-   RootWriter writer("output.root");
-   short PadAmpl[geom::nPadx][geom::nPady][n::samples]={};
+   std::string root_folder = "../root_data/";
+   std::string root_extension = ".root";
+   std::string input_filename = param.inp_file;
+   size_t dot_pos = input_filename.rfind('.');
+   if (dot_pos != std::string::npos) {
+      input_filename = input_filename.substr(0, dot_pos);  // Remove extension from the file
+   }
+   std::string root_output_name = root_folder + input_filename + root_extension; //Output file name
+   RootWriter writer(root_output_name);
+
+   short PadAmpl[geom::nPadx][geom::nPady][n::samples]={}; //waveform storage
 
    int err;
    bool done = true;
@@ -370,10 +379,11 @@ int Loop(int w,int h) {
          }
       }
       else {
-         if (PyErr_Occurred())
+         if (PyErr_Occurred()){
             PyErr_Print();
             fprintf(stderr, "Cannot find function \"%s\"\n", "python function");
             return 0;
+         }
       }
    }
    else {
@@ -437,7 +447,7 @@ int Loop(int w,int h) {
    if (!indexP) { fprintf(stderr, "Error index 7\n");}
    if (PyTuple_SetItem(pTuplP, 0, indexP)<0) { fprintf(stderr, "Error index 8\n");}
 
-   if (pModule != NULL & pFunc != NULL) {
+   if (pModule != NULL && pFunc != NULL) {
       if(pFunc && PyCallable_Check(pFunc)) {
          pArgs = PyTuple_New(1);
          // pValue reference stolen here: 
