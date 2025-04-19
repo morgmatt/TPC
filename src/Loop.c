@@ -182,7 +182,6 @@ void scan() {
    //ROOT writer initialization
    RootWriter writer("output.root");
    short PadAmpl[geom::nPadx][geom::nPady][n::samples]={};
-   int evID;
 
    int err;
    bool done = true;
@@ -193,11 +192,11 @@ void scan() {
    while (done) {
       // Read one short word
       if (fread(&datum, sizeof(unsigned short), 1, param.fsrc) != 1) {
-	 printf ("scan: end of file reached");
+	      printf ("scan: end of file reached");
          done = false;
       }
       else {
-	 // fea.Total... azzerato con Feature_Clear
+	      // fea.Total... azzerato con Feature_Clear
          //fea.TotalFileByteRead += sizeof(unsigned short); // spostato dopo Datum_Decode()
          /*
          if (dc.DatumCount >= 4000) {
@@ -214,10 +213,10 @@ void scan() {
          }
          else {
             
-	    // Print item
+	         // Print item
             Item_Print(stdout, &dc, &pf);
             
-	    // Update features (o usi la funzione Feature_Update oppure a mano fea... non entrambe !!!)
+	         // Update features (o usi la funzione Feature_Update oppure a mano fea... non entrambe !!!)
             //fea.TotalFileByteRead += sizeof(unsigned short);
             Features_Update(&fea, &param, &dc);
 
@@ -247,15 +246,13 @@ void scan() {
                      dc.ChannelIndex <79) {
                  
                      // fill the branches
-                     evID = (int) dc.EventNumber;
+                     
                      int x = T2K.i(dc.CardIndex, dc.ChipIndex, daq.connector(dc.ChannelIndex));
                      int y = T2K.j(dc.CardIndex, dc.ChipIndex, daq.connector(dc.ChannelIndex));
                      int a = (int)dc.AbsoluteSampleIndex;
                      double b = (double)dc.AdcSample;
                      PadAmpl[x][y][a] = b;
                   }
-                  //Adding the event to ROOT TTree
-                  writer.AddEvent(evID,PadAmpl);
                }
                else if (dc.ItemType==IT_DATA_FRAME){}
                else if (dc.ItemType==IT_END_OF_FRAME){}
@@ -269,7 +266,10 @@ void scan() {
                else if (dc.ItemType==IT_NULL_DATUM){}
                else if (dc.ItemType==IT_CHANNEL_HIT_COUNT){}
                else if (dc.ItemType==IT_LAST_CELL_READ){}
-               else if (dc.ItemType==IT_END_OF_EVENT){}
+               else if (dc.ItemType==IT_END_OF_EVENT){
+                  //Adding the event to ROOT TTree
+                  writer.AddEvent(evnum,PadAmpl);
+               }
                else if (dc.ItemType==IT_PED_HISTO_MD){printf("Type : 0x%x (PED_HISTO_MD) \n", dc.ItemType);}
                else if (dc.ItemType==IT_UNKNOWN){}
                else if (dc.ItemType==IT_CHAN_PED_CORRECTION){} //printf("Type : 0x%x (CHAN_PED_CORR) \n", dc.ItemType);}
@@ -277,6 +277,7 @@ void scan() {
                else {printf("Unknow Item Type : 0x%04x\n", dc.ItemType);}
             }
          }
+         
       }
    }
 
@@ -318,27 +319,27 @@ int Loop(int w,int h) {
    PyObject *pTuplP;
    PyObject *indexP;
 
-// file output init
+   // file output init
    fpout = fopen("output.aqs","w");
 
-// PYTHON INIT //////////////////////////////////////
+   // PYTHON INIT //////////////////////////////////////
    //set_pythonpath_relative();
    setenv("PYTHONPATH", "../pydraw/", 1);
-// setenv("PYTHONMALLOCSTATS", ".", 0);
+   // setenv("PYTHONMALLOCSTATS", ".", 0);
    Py_Initialize();
    import_array();
    
-// PYTHON MODULE NAME IMPORT 
+   // PYTHON MODULE NAME IMPORT 
    pName = PyUnicode_DecodeFSDefault("drawpad");
    pModule = PyImport_Import(pName);
    if (pModule == NULL) {
       PyErr_Print();  // Mostra l'errore di import
       fprintf(stderr, "Failed to import module drawpad\n");
       return 0;
-  }
+   }
    //Py_DECREF(pName);
 
-// PYTHON INIT FUNCTION
+   // PYTHON INIT FUNCTION
    pFunc = PyObject_GetAttrString(pModule, "drawpadinit");
 
    pyinitval = 123456789;
@@ -348,44 +349,44 @@ int Loop(int w,int h) {
    if (PyTuple_SetItem(pTuplP, 0, indexP)<0) { fprintf(stderr, "Error index 8\n");}
 
    if (pModule != NULL && pFunc != NULL) {
-       if(pFunc && PyCallable_Check(pFunc)) {
-           pArgs = PyTuple_New(1);
-           // pValue reference stolen here: 
-           PyTuple_SetItem(pArgs, 0, pTuplP);
-           // Python functioncalled here
-           pValue = PyObject_CallObject(pFunc, pArgs);
-           if (pValue != NULL) {
-               printf("Result of call init function: %ld\n", PyLong_AsLong(pValue));
-              // Exit here if have ret val = 0
-      	       if (PyLong_AsLong(pValue)==0) {
-                  printf("drawPaw anomalous exit 0");
-		  return 0;
-	       }
-           }
-           else {
-               PyErr_Print();
-               fprintf(stderr,"Call failed\n");
-               return 0;
-           }
-       }
-       else {
-           if (PyErr_Occurred())
-               PyErr_Print();
-           fprintf(stderr, "Cannot find function \"%s\"\n", "python function");
-           return 0;
-       }
+      if(pFunc && PyCallable_Check(pFunc)) {
+         pArgs = PyTuple_New(1);
+         // pValue reference stolen here: 
+         PyTuple_SetItem(pArgs, 0, pTuplP);
+         // Python functioncalled here
+         pValue = PyObject_CallObject(pFunc, pArgs);
+         if (pValue != NULL) {
+            printf("Result of call init function: %ld\n", PyLong_AsLong(pValue));
+            // Exit here if have ret val = 0
+      	   if (PyLong_AsLong(pValue)==0) {
+               printf("drawPaw anomalous exit 0");
+		         return 0;
+	         }
+         }
+         else {
+            PyErr_Print();
+            fprintf(stderr,"Call failed\n");
+            return 0;
+         }
+      }
+      else {
+         if (PyErr_Occurred())
+            PyErr_Print();
+            fprintf(stderr, "Cannot find function \"%s\"\n", "python function");
+            return 0;
+      }
    }
    else {
-       PyErr_Print();
-       fprintf(stderr, "Init - Failed to load \"%s\"\n", "python module");
-       return 0;
+      PyErr_Print();
+      fprintf(stderr, "Init - Failed to load \"%s\"\n", "python module");
+      return 0;
    }
    Py_XDECREF(pFunc); 
    //Py_XDECREF(pArgs); 
 
-// PYTHON MAIN 
+   // PYTHON MAIN 
    pFunc = PyObject_GetAttrString(pModule, "drawpad");
-// //////////////////////////////////////////////////
+   // //////////////////////////////////////////////////
   
 // Load classes
 // DAQ daq;
@@ -437,40 +438,40 @@ int Loop(int w,int h) {
    if (PyTuple_SetItem(pTuplP, 0, indexP)<0) { fprintf(stderr, "Error index 8\n");}
 
    if (pModule != NULL & pFunc != NULL) {
-       if(pFunc && PyCallable_Check(pFunc)) {
-           pArgs = PyTuple_New(1);
-           // pValue reference stolen here: 
-           PyTuple_SetItem(pArgs, 0, pTuplP);
-           // Python functioncalled here
-           pValue = PyObject_CallObject(pFunc, pArgs);
-           if (pValue != NULL) {
-               printf("Result of call exit function: %ld\n", PyLong_AsLong(pValue));
-              // Exit here if have ret val = 0
-      	       if (PyLong_AsLong(pValue)==0) {
-                  printf("drawPaw anomalous exit 0");
-	       }
-           }
-           else {
-               PyErr_Print();
-               fprintf(stderr,"Call failed\n");
-           }
-       }
-       else {
-           if (PyErr_Occurred())
-               PyErr_Print();
-           fprintf(stderr, "Cannot find function \"%s\"\n", "python function");
-       }
+      if(pFunc && PyCallable_Check(pFunc)) {
+         pArgs = PyTuple_New(1);
+         // pValue reference stolen here: 
+         PyTuple_SetItem(pArgs, 0, pTuplP);
+         // Python functioncalled here
+         pValue = PyObject_CallObject(pFunc, pArgs);
+         if (pValue != NULL) {
+            printf("Result of call exit function: %ld\n", PyLong_AsLong(pValue));
+            // Exit here if have ret val = 0
+      	   if (PyLong_AsLong(pValue)==0) {
+               printf("drawPaw anomalous exit 0");
+	         }
+         }
+         else {
+            PyErr_Print();
+            fprintf(stderr,"Call failed\n");
+         }
+      }
+      else {
+         if (PyErr_Occurred())
+            PyErr_Print();
+         fprintf(stderr, "Cannot find function \"%s\"\n", "python function");
+      }
    }
    else {
-       PyErr_Print();
-       fprintf(stderr, "Exit - Failed to load \"%s\"\n", "python module");
-       return 0;
+      PyErr_Print();
+      fprintf(stderr, "Exit - Failed to load \"%s\"\n", "python module");
+      return 0;
    }
 
   // in order to PYTHON EXIT
-  if (pModule != NULL) {
+   if (pModule != NULL) {
      Py_DECREF(pModule);
-  }
+   }
 
   // PYTHON EXIT  
   Py_Finalize(); // moved in main
