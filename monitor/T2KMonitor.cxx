@@ -61,9 +61,12 @@ int parse_cmd_args(int argc, char **argv, Param* p) {
             printf("\n");
          }
          else {
-            printf("mising argument after %s\n", argv[i]);
+            printf("Missing argument after %s\n", argv[i]);
             return (-1);
          }
+      }
+      if (strncmp(argv[i], "--no-pydraw", 11) == 0) {
+         p->NoDrawpadPy=true;
       }
    }
    return (0);
@@ -107,8 +110,9 @@ int main(int argc, char **argv) {
 // import_array();
 
    iEvent = 0;
-   Loop(800,800);
-
+   if(!param.NoDrawpadPy){
+      Loop(800,800);
+   }
 // Python EXIT
 // Py_Finalize();
 

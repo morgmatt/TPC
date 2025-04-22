@@ -1,23 +1,33 @@
 compile=1
-execute=0
+single_exe=0
+folder_exe=0
 
-this_folder=`pwd` 
-data_folder="../data/"      #data folder wrt bin/
-file_test="R2019_12_02-17_39_43-000.aqs"  #file to be analysed
+HERE=`pwd` 
+DATA_DIR="../data/"                       #data folder wrt bin/
+FILE_TEST="R2019_12_02-17_39_43-000.aqs"  #file to be analysed
 export PYTHONPATH="./:./pydraw/"
 
 if [ $compile==1 ]
 then
 	mkdir bin obj
-	cd $this_folder/monitor
+	cd $HERE/monitor
 	make clean
 	make
 fi
 
-cd $this_folder/bin
+cd $HERE/bin
 
-if [ $execute==1 ]
+if [ $single_exe==1 ]
 then
-	./T2KMonitor -i $data_folder $file_test
+	./T2KMonitor -i $DATA_DIR $FILE_TEST
 fi
-cd $this_folder
+
+if [ $folder_exe==1 ]
+then
+	for thefile in "$INPUT_DIR"/*; do
+	    echo "Analyzing $thefile"
+	    ./T2KMonitor -i $DATA_DIR $thefile --no-pydraw
+	done
+fi
+
+cd $HERE

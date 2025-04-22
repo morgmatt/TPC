@@ -25,6 +25,7 @@ typedef struct _Param {
 	int  ShowEventNumberChecks;
 	int  ShowEventSizeChecks;
 	int  FileFormat;
+	bool  NoDrawpadPy=false;
 } Param;
 
 #endif
