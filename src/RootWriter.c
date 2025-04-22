@@ -14,9 +14,10 @@ RootWriter::RootWriter(const std::string& filename)
     }
 
     tree = new TTree("events", "Event data");
-    tree->Branch("eventID", &eventID, "eventID/I");
-    tree->Branch("waveform", data, Form("data[%d][%d][%d]/S", geom::nPadx, geom::nPady, n::samples));
-    tree->Branch("MaxAmpl", MaxAmpl, Form("MaxAmpl[%d][%d]/S", geom::nPadx, geom::nPady));
+    tree->Branch("evID", &eventID, "eventID/I");
+    tree->Branch("wf", data, Form("data[%d][%d][%d]/S", geom::nPadx, geom::nPady, n::samples));
+    tree->Branch("maxA", NaiveMaxAmpl, Form("NaiveMaxAmpl[%d][%d]/S", geom::nPadx, geom::nPady));
+    tree->Branch("maxT", NaiveMaxTime, Form("NaiveMaxTime[%d][%d]/S", geom::nPadx, geom::nPady));
     isOpen = true;
 }
 
@@ -35,12 +36,15 @@ void RootWriter::AddEvent(int ev, const short val[geom::nPadx][geom::nPady][n::s
     for (int x = 0; x < geom::nPadx; x++){
         for (int y = 0; y < geom::nPady; y++){
             short max = 0;
+            short time_max = 0;
             for (int i = 0; i < n::samples; i++){
                 if(val[x][y][i] > max){
                     max=val[x][y][i];
+                    time_max = i;
                 }
             }
-            MaxAmpl[x][y]=max;
+            NaiveMaxAmpl[x][y]=max;
+            NaiveMaxTime[x][y]=time_max;
         }  
     }
     tree->Fill();
