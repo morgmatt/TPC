@@ -46,7 +46,6 @@ void TPCAnalysis::WriteOutput()
 {
     _file->cd();
     _tree->Write();
-
 }
 
 void TPCAnalysis::AnalyzeEvent(const short waveforms[geom::nPadx][geom::nPady][n::samples])
