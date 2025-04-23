@@ -38,7 +38,7 @@ public:
     TPCAnalysis(const string& filename);
     ~TPCAnalysis();
 
-    void AnalyzeEvent(const short waveform[geom::nPadx][geom::nPady][n::samples]);
+    void AnalyzeEvent(const short waveforms[geom::nPadx][geom::nPady][n::samples]);
     void WriteOutput();
 };
 

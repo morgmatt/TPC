@@ -31,15 +31,37 @@ TPCAnalysis::~TPCAnalysis()
 
 void TPCAnalysis::ResetOutput()
 {
+    for (int x = 0; x < geom::nPadx; x++){
+        for (int y = 0; y < geom::nPady; y++){
+            _activePads[x][y]=0;
+            _integrals[x][y]=0;
+            _maxAmplitudes[x][y]=0;
+            _maxTimes[x][y]=0;
+        }  
+    }
 
 }
 
 void TPCAnalysis::WriteOutput()
 {
+    _file->cd();
+    _tree->Write();
 
 }
 
-void TPCAnalysis::AnalyzeEvent()
+void TPCAnalysis::AnalyzeEvent(const short waveforms[geom::nPadx][geom::nPady][n::samples])
 {
+    ResetOutput();
+
+    for (int x = 0; x < geom::nPadx; x++){
+        for (int y = 0; y < geom::nPady; y++){
+            const auto& wf = waveforms[x][y];
+            _activePads[x][y]=0;
+            _integrals[x][y]=0;
+            _maxAmplitudes[x][y]=0;
+            _maxTimes[x][y]=0;
+        }  
+    }
+    _tree->Fill();
 
 }
