@@ -1,6 +1,6 @@
 compile=1
 single_exe=0
-folder_exe=0
+folder_exe=1
 
 HERE=`pwd` 
 DATA_DIR="../data/"                       #data folder wrt bin/
@@ -24,9 +24,11 @@ fi
 
 if [ $folder_exe==1 ]
 then
-	for thefile in "$INPUT_DIR"/*; do
-	    echo "Analyzing $thefile"
-	    ./T2KMonitor -i $DATA_DIR $thefile --no-pydraw
+	for thefile in $DATA_DIR*; 
+	do
+		thename=$(basename "$thefile")
+	    echo "Analyzing file $thename in $DATA_DIR"
+	    ./T2KMonitor -i $DATA_DIR $thename --no-pydraw
 	done
 fi
 
