@@ -14,15 +14,15 @@ private:
     bool isOpen;                                        //
 
     int eventID;                                        //Event number
-    short data[geom::nPadx][geom::nPady][n::samples];   //complete waveforms
-    short NaiveMaxAmpl[geom::nPadx][geom::nPady];       //amplitude max value for each pad
-    short NaiveMaxTime[geom::nPadx][geom::nPady];       //sample time of amplitude max value for each pad
+    double data[n::pads][n::samples];  //complete waveforms
+    double NaiveMaxAmpl[n::pads];      //amplitude max value for each pad
+    int NaiveMaxTime[n::pads];         //sample time of amplitude max value for each pad
 
 public:
     RootWriter(const std::string& filename);
     ~RootWriter();
 
-    void AddEvent(int ev, const short val[geom::nPadx][geom::nPady][n::samples]);
+    void AddEvent(int ev, const double val[n::pads][n::samples]);
     void Close();
 };
 

@@ -190,14 +190,21 @@ void scan() {
    std::string root_output_name = root_folder + input_filename + root_extension; //Output file name
    RootWriter writer(root_output_name);
 
-   short PadAmpl[geom::nPadx][geom::nPady][n::samples]={}; //waveform storage
+   // Initialize Event Variales
+   for(int k=0;k<n::pads;k++) {
+      for(int l=0;l<n::samples;l++) {
+           ADCvsTIME[k][l] = -1;
+      }
+   }
 
    int err;
    bool done = true;
    int prevEvnum = -1;
    prev_datum = 0;
    firstEv = -1;
-   int evnum;
+   int evnum = -1;
+   bool inEvent;
+
    while (done) {
       // Read one short word
       if (fread(&datum, sizeof(unsigned short), 1, param.fsrc) != 1) {
@@ -230,11 +237,12 @@ void scan() {
             Features_Update(&fea, &param, &dc);
 
             if (dc.isItemComplete) {
-               if(dc.ItemType==IT_START_OF_EVENT) {
+               if(dc.ItemType==IT_START_OF_EVENT) {   
 #ifdef DEBUG
                   printf("Type : 0x%x \n", dc.ItemType);
                   cout << dc.EventNumber << endl;
 #endif
+                  inEvent = true;
                   evnum = (int) dc.EventNumber;
                   if (firstEv < 0) {
                      printf("Is first event type : 0x%x  and number %u \n", dc.ItemType, dc.EventNumber);
@@ -247,20 +255,21 @@ void scan() {
                   }
                }
                else if (dc.ItemType==IT_ADC_SAMPLE){
+
                   if (dc.ChannelIndex!=15 && 
                      dc.ChannelIndex!=28 &&
                      dc.ChannelIndex!=53 && 
                      dc.ChannelIndex!=66 && 
                      dc.ChannelIndex >2  && 
-                     dc.ChannelIndex <79) {
+                     dc.ChannelIndex <79 && inEvent) {
                  
                      // fill the branches
-                     
                      int x = T2K.i(dc.CardIndex, dc.ChipIndex, daq.connector(dc.ChannelIndex));
                      int y = T2K.j(dc.CardIndex, dc.ChipIndex, daq.connector(dc.ChannelIndex));
+                     int k = padNum(x, y);
                      int a = (int)dc.AbsoluteSampleIndex;
                      double b = (double)dc.AdcSample;
-                     PadAmpl[x][y][a] = b;
+                     ADCvsTIME[k][a] = b;
                   }
                }
                else if (dc.ItemType==IT_DATA_FRAME){}
@@ -276,8 +285,19 @@ void scan() {
                else if (dc.ItemType==IT_CHANNEL_HIT_COUNT){}
                else if (dc.ItemType==IT_LAST_CELL_READ){}
                else if (dc.ItemType==IT_END_OF_EVENT){
-                  //Adding the event to ROOT TTree
-                  writer.AddEvent(evnum,PadAmpl);
+                  if(inEvent){
+                     //Adding the event to ROOT TTree
+                     writer.AddEvent(evnum, ADCvsTIME);
+                  
+                     // Re-Initialize Event Variales
+                     for(int k=0;k<n::pads;k++) {
+                        for(int l=0;l<n::samples;l++) {
+                           ADCvsTIME[k][l] = -1;
+                        }
+                     }
+                     inEvent = false;
+                  }
+                  
                }
                else if (dc.ItemType==IT_PED_HISTO_MD){printf("Type : 0x%x (PED_HISTO_MD) \n", dc.ItemType);}
                else if (dc.ItemType==IT_UNKNOWN){}
@@ -641,7 +661,7 @@ int AnalyzeEvent(int ev0) {
       double time = 0;
       for (int ts=0; ts<n::samples; ++ts){
          //if (ADCvsTIME[q][ts] > 0) cout << "ADCvsTIME["<<q<<"]["<<ts<<"] ="<<ADCvsTIME[q][ts]<<endl;
-	 if (ADCvsTIME[q][ts] > amp) {amp = ADCvsTIME[q][ts]; time = ts;}
+	      if (ADCvsTIME[q][ts] > amp) {amp = ADCvsTIME[q][ts]; time = ts;}
       }
 //    double amp = hADCvsTIME[q]->GetMaximum();
 //    double time = double(hADCvsTIME[q]->GetMaximumBin());

@@ -15,9 +15,9 @@ RootWriter::RootWriter(const std::string& filename)
 
     tree = new TTree("events", "Event data");
     tree->Branch("evID", &eventID, "eventID/I");
-    tree->Branch("wf", data, Form("data[%d][%d][%d]/S", geom::nPadx, geom::nPady, n::samples));
-    tree->Branch("maxA", NaiveMaxAmpl, Form("NaiveMaxAmpl[%d][%d]/S", geom::nPadx, geom::nPady));
-    tree->Branch("maxT", NaiveMaxTime, Form("NaiveMaxTime[%d][%d]/S", geom::nPadx, geom::nPady));
+    tree->Branch("wf", data, Form("data[%d][%d]/D", n::pads, n::samples));
+    tree->Branch("maxA", NaiveMaxAmpl, Form("NaiveMaxAmpl[%d]/D", n::pads));
+    tree->Branch("maxT", NaiveMaxTime, Form("NaiveMaxTime[%d]/I", n::pads));
     isOpen = true;
 }
 
@@ -26,26 +26,28 @@ RootWriter::~RootWriter()
     Close();
 }
 
-void RootWriter::AddEvent(int ev, const short val[geom::nPadx][geom::nPady][n::samples])
+void RootWriter::AddEvent(int ev, const double val[n::pads][n::samples])
 {
     if(!isOpen) return;
     eventID = ev;
-    std::memcpy(data, val, sizeof(data));
+    //std::memcpy(data, val, sizeof(data));
     
     //Loop over all pads
-    for (int x = 0; x < geom::nPadx; x++){
-        for (int y = 0; y < geom::nPady; y++){
-            short max = 0;
-            short time_max = 0;
-            for (int i = 0; i < n::samples; i++){
-                if(val[x][y][i] > max){
-                    max=val[x][y][i];
-                    time_max = i;
-                }
+    for (int k = 0; k < n::pads; k++){
+        double max = 0;
+        int time_max = 0;
+        for (int i = 0; i < n::samples; i++){
+            data[k][i]=val[k][i];
+
+            if(val[k][i] > max){
+                max=val[k][i];
+                time_max = i;
             }
-            NaiveMaxAmpl[x][y]=max;
-            NaiveMaxTime[x][y]=time_max;
-        }  
+        }
+
+        NaiveMaxAmpl[k]=max;
+        NaiveMaxTime[k]=time_max;
+        
     }
     tree->Fill();
 }
