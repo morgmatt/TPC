@@ -179,23 +179,6 @@ void scan() {
    // Scan the file
    DatumContext_Init(&dc, param.sample_index_offset_zs);
 
-   //ROOT writer initialization
-   std::string root_folder = "../root_data/";
-   std::string root_extension = ".root";
-   std::string input_filename = param.inp_file;
-   size_t dot_pos = input_filename.rfind('.');
-   if (dot_pos != std::string::npos) {
-      input_filename = input_filename.substr(0, dot_pos);  // Remove extension from the file
-   }
-   std::string root_output_name = root_folder + input_filename + root_extension; //Output file name
-   RootWriter writer(root_output_name);
-
-   // Initialize Event Variales
-   for(int k=0;k<n::pads;k++) {
-      for(int l=0;l<n::samples;l++) {
-           ADCvsTIME[k][l] = -1;
-      }
-   }
 
    int err;
    bool done = true;
@@ -203,7 +186,6 @@ void scan() {
    prev_datum = 0;
    firstEv = -1;
    int evnum = -1;
-   bool inEvent;
 
    while (done) {
       // Read one short word
@@ -242,7 +224,6 @@ void scan() {
                   printf("Type : 0x%x \n", dc.ItemType);
                   cout << dc.EventNumber << endl;
 #endif
-                  inEvent = true;
                   evnum = (int) dc.EventNumber;
                   if (firstEv < 0) {
                      printf("Is first event type : 0x%x  and number %u \n", dc.ItemType, dc.EventNumber);
@@ -254,24 +235,7 @@ void scan() {
                      prevEvnum = evnum;
                   }
                }
-               else if (dc.ItemType==IT_ADC_SAMPLE){
-
-                  if (dc.ChannelIndex!=15 && 
-                     dc.ChannelIndex!=28 &&
-                     dc.ChannelIndex!=53 && 
-                     dc.ChannelIndex!=66 && 
-                     dc.ChannelIndex >2  && 
-                     dc.ChannelIndex <79 && inEvent) {
-                 
-                     // fill the branches
-                     int x = T2K.i(dc.CardIndex, dc.ChipIndex, daq.connector(dc.ChannelIndex));
-                     int y = T2K.j(dc.CardIndex, dc.ChipIndex, daq.connector(dc.ChannelIndex));
-                     int k = padNum(x, y);
-                     int a = (int)dc.AbsoluteSampleIndex;
-                     double b = (double)dc.AdcSample;
-                     ADCvsTIME[k][a] = b;
-                  }
-               }
+               else if (dc.ItemType==IT_ADC_SAMPLE){}
                else if (dc.ItemType==IT_DATA_FRAME){}
                else if (dc.ItemType==IT_END_OF_FRAME){}
                else if (dc.ItemType==IT_MONITORING_FRAME){}
@@ -284,21 +248,7 @@ void scan() {
                else if (dc.ItemType==IT_NULL_DATUM){}
                else if (dc.ItemType==IT_CHANNEL_HIT_COUNT){}
                else if (dc.ItemType==IT_LAST_CELL_READ){}
-               else if (dc.ItemType==IT_END_OF_EVENT){
-                  if(inEvent){
-                     //Adding the event to ROOT TTree
-                     writer.AddEvent(evnum, ADCvsTIME);
-                  
-                     // Re-Initialize Event Variales
-                     for(int k=0;k<n::pads;k++) {
-                        for(int l=0;l<n::samples;l++) {
-                           ADCvsTIME[k][l] = -1;
-                        }
-                     }
-                     inEvent = false;
-                  }
-                  
-               }
+               else if (dc.ItemType==IT_END_OF_EVENT){}
                else if (dc.ItemType==IT_PED_HISTO_MD){printf("Type : 0x%x (PED_HISTO_MD) \n", dc.ItemType);}
                else if (dc.ItemType==IT_UNKNOWN){}
                else if (dc.ItemType==IT_CHAN_PED_CORRECTION){} //printf("Type : 0x%x (CHAN_PED_CORR) \n", dc.ItemType);}
@@ -309,9 +259,6 @@ void scan() {
          
       }
    }
-
-   //Closing ROOT file
-   writer.Close();
 
    // Show final results
    printf("\n");
@@ -337,6 +284,49 @@ void scan() {
    printf("-------------------------------------------------------------\n");
 
    cout << "Events in the file : " << eventPos.size() << endl;
+
+
+   // Load classes
+// DAQ daq;
+   daq.loadDAQ();
+   cout << "...DAQ loaded successfully" << endl;
+// Mapping T2K;
+   T2K.loadMapping();
+   cout << "...Mapping loaded succesfully." << endl;
+// Pads padPlane;
+   padPlane.loadPadPlane(daq, T2K);
+   cout << "...Pad plane loaded succesfully." << endl;
+
+   // event features -> attenzione ad aggiornare fea.totalfilebyteread ...
+   Features_Clear(&fea);
+
+   // Go back to the beginning of the file
+   fseek(param.fsrc, 0, SEEK_SET);
+
+
+   //ROOT writer initialization
+   std::string root_folder = "../root_data/";
+   std::string root_extension = ".root";
+   std::string input_filename = param.inp_file;
+   size_t dot_pos = input_filename.rfind('.');
+   if (dot_pos != std::string::npos) {
+      input_filename = input_filename.substr(0, dot_pos);  // Remove extension from the file
+   }
+   std::string root_output_name = root_folder + input_filename + root_extension; //Output file name
+   RootWriter writer(root_output_name);
+
+   // Loop Core
+   done = true;
+   iEvent = -1;
+   while(done) {
+      int ret;
+      ret = 1;
+      iEvent += 1;
+      ret = WriteEvent(iEvent, writer);
+      if (ret == 0) done = false;
+   }
+   //Closing ROOT file
+   writer.Close();
 }
 /********************************************************************************/
 
@@ -756,6 +746,126 @@ int AnalyzeEvent(int ev0) {
    } else {
       printf("Skip Event %d \n",ev);
    }
+   
+   return ret;
+}
+
+
+
+int WriteEvent(int ev0, RootWriter& writer) {
+   int ev,evnum,ret;
+   ret = 1; // default = ritorna e vai ad evento successivo 
+
+   //ev = ev0 + firstEv -1; // to handle files with subscript =! 0
+   ev = ev0; 
+   cout << "Event ev = " << ev << endl;
+ 
+// jump->SetNumber(ev);
+ 
+   prevmaxev = maxev;
+   if (maxev < ev){maxev=ev;}
+ 
+   // decodeEvent
+   unsigned short datum;
+   int err;
+
+   // Initialize Event Variales
+   for(int k=0;k<n::pads;k++) {
+      for(int l=0;l<n::samples;l++) {
+           ADCvsTIME[k][l] = 0;
+      }
+   }
+
+   // Scan the file
+   bool done = true;
+   
+   fseek(param.fsrc, eventPos[ev-2], SEEK_SET); // meglio
+  
+   while (done) {
+      // Read one short word
+      if (fread(&datum, sizeof(unsigned short), 1, param.fsrc) != 1) {
+         printf("\n");
+         printf("*** End of file reached ***\n");
+         done = false; // esci da while e disegna l'ultimo evento !
+         ret = 0; // default = ritorna ed ese
+      }
+      else {
+	
+         fea.TotalFileByteRead += sizeof(unsigned short); 
+
+         // Interpret datum
+         if ((err = Datum_Decode(&dc, datum)) < 0) {
+            //printf("%d Datum_Decode: %s\n", err, &dc.ErrorString[0]);
+            //done = true;
+            done = false; // esci se c'e' errore
+         }
+         else {
+         // Decode
+         if (dc.isItemComplete) {
+            if (dc.ItemType==IT_START_OF_EVENT) {
+               evnum = (int) dc.EventNumber;
+               cout << "start of event num (evnum) " << evnum << " ev= " << ev << endl;
+            }
+            //else if (evnum==ev && dc.ItemType==IT_ADC_SAMPLE) { //dc.AbsoluteSampleIndex!=timesampleprev)
+            else if (dc.ItemType==IT_ADC_SAMPLE) { //dc.AbsoluteSampleIndex!=timesampleprev)
+
+               if (dc.ChannelIndex!=15 && 
+                   dc.ChannelIndex!=28 &&
+		            dc.ChannelIndex!=53 && 
+		            dc.ChannelIndex!=66 && 
+		            dc.ChannelIndex >2  && 
+		            dc.ChannelIndex <79) {
+
+                   // histo and display
+                   int x = T2K.i(dc.CardIndex, dc.ChipIndex, daq.connector(dc.ChannelIndex));
+                   int y = T2K.j(dc.CardIndex, dc.ChipIndex, daq.connector(dc.ChannelIndex));
+                   int k = padNum(x, y);
+                   int a = (int)dc.AbsoluteSampleIndex;
+                   double b = (double)dc.AdcSample;
+
+                   ADCvsTIME[k][a]=b;
+               }
+            }
+            else if (dc.ItemType==IT_DATA_FRAME){}
+            else if (dc.ItemType==IT_END_OF_FRAME){}
+            else if (dc.ItemType==IT_MONITORING_FRAME){}
+            else if (dc.ItemType==IT_CONFIGURATION_FRAME){}
+            else if (dc.ItemType==IT_SHORT_MESSAGE){}
+            else if (dc.ItemType==IT_LONG_MESSAGE){}
+            else if (evnum==ev && dc.ItemType==IT_TIME_BIN_INDEX){}
+            else if (evnum==ev && dc.ItemType==IT_CHANNEL_HIT_HEADER){}
+            else if (dc.ItemType==IT_DATA_FRAME){}
+            else if (dc.ItemType==IT_NULL_DATUM){}
+            else if (dc.ItemType==IT_CHANNEL_HIT_COUNT){}
+            else if (dc.ItemType==IT_LAST_CELL_READ){}
+            else if (dc.ItemType==IT_END_OF_EVENT){}
+            else if (dc.ItemType==IT_PED_HISTO_MD){}
+            else if (dc.ItemType==IT_UNKNOWN){}
+            else if (dc.ItemType==IT_CHAN_PED_CORRECTION){}//printf("Type : 0x%x \n", dc.ItemType);
+            else if (dc.ItemType==IT_CHAN_ZERO_SUPPRESS_THRESHOLD){}//printf("Type : 0x%x \n", dc.ItemType);
+            else if (evnum>ev && evnum < 100000 ) {
+
+               done = false;
+            } // dc.ItemType==IT_START_OF_EVENT
+         } // dc.iscomplete
+         } // datum decode
+      } // read 1 short
+   } // while  
+
+   //Adding the event to ROOT TTree
+   bool check = false;
+   int active_pads = 0;
+   for(int k=0;k<n::pads;k++) {
+      for(int l=0;l<n::samples;l++) {
+         if(ADCvsTIME[k][l] != 0) {
+            check = true;
+            active_pads++;
+            break;
+         }
+      }
+   }
+   if(check) writer.AddEvent(evnum, ADCvsTIME);
+   cout << "Active pads -> " << active_pads << endl;
    
    return ret;
 }
