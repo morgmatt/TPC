@@ -12,7 +12,7 @@ RootWriter::RootWriter(const std::string& filename)
         isOpen = false;
         return;
     }
-
+    
     tree = new TTree("events", "Event data");
     tree->Branch("evID", &eventID, "eventID/I");
     tree->Branch("wf", data, Form("data[%d][%d]/D", n::pads, n::samples));
@@ -57,7 +57,7 @@ void RootWriter::Close()
     if (isOpen && file)
     {
         file->cd();
-        tree->Write();
+        tree->Write("",TObject::kOverwrite);
         file->Close();
         delete file;
         isOpen = false;

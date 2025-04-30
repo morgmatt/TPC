@@ -228,6 +228,7 @@ void scan() {
                   if (firstEv < 0) {
                      printf("Is first event type : 0x%x  and number %u \n", dc.ItemType, dc.EventNumber);
                      cout << dc.EventNumber << endl;
+                     eventPos.push_back(0);
                      firstEv=evnum;
                   }
                   else if (evnum!=prevEvnum) {
@@ -284,7 +285,7 @@ void scan() {
    printf("-------------------------------------------------------------\n");
 
    cout << "Events in the file : " << eventPos.size() << endl;
-
+   cout << "First events positions are : " << eventPos[0] << " " << eventPos[1] << " " << eventPos[2] << " " << eventPos[3] << endl;
 
    // Load classes
 // DAQ daq;
@@ -317,7 +318,7 @@ void scan() {
 
    // Loop Core
    done = true;
-   iEvent = -1;
+   iEvent = 0;
    while(done) {
       int ret;
       ret = 1;
@@ -328,6 +329,7 @@ void scan() {
    //Closing ROOT file
    writer.Close();
 }
+
 /********************************************************************************/
 
 int Loop(int w,int h) {
@@ -753,17 +755,12 @@ int AnalyzeEvent(int ev0) {
 
 
 int WriteEvent(int ev0, RootWriter& writer) {
-   int ev,evnum,ret;
-   ret = 1; // default = ritorna e vai ad evento successivo 
+   
+   int ret = 1; // default = return and go to next event
 
-   //ev = ev0 + firstEv -1; // to handle files with subscript =! 0
-   ev = ev0; 
+   //int ev = ev0; 
+   int ev = ev0 + firstEv -1; // to handle files with subscript =! 0
    cout << "Event ev = " << ev << endl;
- 
-// jump->SetNumber(ev);
- 
-   prevmaxev = maxev;
-   if (maxev < ev){maxev=ev;}
  
    // decodeEvent
    unsigned short datum;
@@ -776,11 +773,18 @@ int WriteEvent(int ev0, RootWriter& writer) {
       }
    }
 
+   //Go to the event position in the file
+   // eventPos[ev] is right after START_OF_EVENT of event (ev+1), hence we need to go back to eventPos[ev-1]
+   if (ev0 - 1 < 0 || ev0 - 1 >= eventPos.size()) {
+      fprintf(stderr, "Error: Invalid event index %d (eventPos size: %zu)\n", ev0 - 1, eventPos.size());
+      return 0; // Exit if the index is out of bounds
+   }
+   fseek(param.fsrc, eventPos[ev0-1], SEEK_SET); 
+
    // Scan the file
    bool done = true;
-   
-   fseek(param.fsrc, eventPos[ev-2], SEEK_SET); // meglio
-  
+   int evnum = -1;
+
    while (done) {
       // Read one short word
       if (fread(&datum, sizeof(unsigned short), 1, param.fsrc) != 1) {
@@ -803,11 +807,16 @@ int WriteEvent(int ev0, RootWriter& writer) {
          // Decode
          if (dc.isItemComplete) {
             if (dc.ItemType==IT_START_OF_EVENT) {
-               evnum = (int) dc.EventNumber;
-               cout << "start of event num (evnum) " << evnum << " ev= " << ev << endl;
+               if (evnum >= 0) {
+                  // We already read this event
+                  done=false;
+                  cout << "Event " << evnum << " already read, stop reading" << endl;
+               } else {
+                  evnum = (int) dc.EventNumber;
+                  cout << "start of event num (evnum) " << evnum << " ev= " << ev0 << endl;
+               }
             }
-            //else if (evnum==ev && dc.ItemType==IT_ADC_SAMPLE) { //dc.AbsoluteSampleIndex!=timesampleprev)
-            else if (dc.ItemType==IT_ADC_SAMPLE) { //dc.AbsoluteSampleIndex!=timesampleprev)
+            else if (dc.ItemType==IT_ADC_SAMPLE) {
 
                if (dc.ChannelIndex!=15 && 
                    dc.ChannelIndex!=28 &&
@@ -823,6 +832,10 @@ int WriteEvent(int ev0, RootWriter& writer) {
                    int a = (int)dc.AbsoluteSampleIndex;
                    double b = (double)dc.AdcSample;
 
+                   if(k<0 || k>=n::pads || a<0 || a>=n::samples) {
+                      //fprintf(stderr, "Error: Invalid pad index %d or sample index %d\n", k, a);
+                      continue; // Skip this iteration if indices are invalid
+                   }
                    ADCvsTIME[k][a]=b;
                }
             }
@@ -843,10 +856,6 @@ int WriteEvent(int ev0, RootWriter& writer) {
             else if (dc.ItemType==IT_UNKNOWN){}
             else if (dc.ItemType==IT_CHAN_PED_CORRECTION){}//printf("Type : 0x%x \n", dc.ItemType);
             else if (dc.ItemType==IT_CHAN_ZERO_SUPPRESS_THRESHOLD){}//printf("Type : 0x%x \n", dc.ItemType);
-            else if (evnum>ev && evnum < 100000 ) {
-
-               done = false;
-            } // dc.ItemType==IT_START_OF_EVENT
          } // dc.iscomplete
          } // datum decode
       } // read 1 short
@@ -864,7 +873,7 @@ int WriteEvent(int ev0, RootWriter& writer) {
          }
       }
    }
-   if(check) writer.AddEvent(evnum, ADCvsTIME);
+   writer.AddEvent(ev0, ADCvsTIME);
    cout << "Active pads -> " << active_pads << endl;
    
    return ret;
