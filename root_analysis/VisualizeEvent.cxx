@@ -35,14 +35,14 @@ void ShowWaveform(const string& inputFile, int theEvent = 10, int padx_left = 0,
     gStyle->SetOptStat(0);
     auto C = (TCanvas*) gROOT->FindObject("C");
     if (C) delete C;
-    C = new TCanvas("C", "canvas", 1524, 800);
+    C = new TCanvas("C", "canvas", 1400, 800);
     C->SetFillStyle(4000);
  
     // External Margins
-    Float_t lMargin = 0.10;
-    Float_t rMargin = 0.05;
-    Float_t bMargin = 0.10;
-    Float_t tMargin = 0.05;
+    Float_t lMargin = 0.05;
+    Float_t rMargin = 0.01;
+    Float_t bMargin = 0.05;
+    Float_t tMargin = 0.01;
     Float_t vSpacing = 0.0;
     Float_t hSpacing = 0.0;
 
@@ -72,7 +72,8 @@ void ShowWaveform(const string& inputFile, int theEvent = 10, int padx_left = 0,
 
             TGraph* gr = new TGraph(SAMPLES, x_vals, y_vals);
             gr->SetTitle("");
-
+            gr->SetMarkerStyle(20);
+            gr->SetMarkerSize(0.5);
             //Some graphical settings
             Float_t xFactor = pad[0][0]->GetAbsWNDC() / pad[i][j]->GetAbsWNDC();
             Float_t yFactor = pad[0][0]->GetAbsHNDC() / pad[i][j]->GetAbsHNDC();
@@ -100,7 +101,7 @@ void ShowWaveform(const string& inputFile, int theEvent = 10, int padx_left = 0,
             gr->GetXaxis()->SetTickLength(yFactor * 0.06 / xFactor);
 
             //Draw the waveform
-            gr->Draw();
+            gr->Draw("APL");
 
             TText text;
             text.SetTextAlign(31);
