@@ -1,115 +1,27 @@
 /// A set of functions to help the visualization of an event
 #include "DataReader.hh"
+#include "GlobalFunctions.hh"
 
 #include <TCanvas.h>
 #include <TGraph.h>
+#include <TH2D.h>
 #include <TROOT.h>
 #include <TPad.h>
 #include <TString.h>
 
 using namespace std;
 
-void CanvasPartition(TCanvas *C, const Int_t Nx, const Int_t Ny, Float_t lMargin, Float_t rMargin, Float_t bMargin,
-    Float_t tMargin, Float_t vSpacing, Float_t hSpacing)
-{
-    if (!C) return;
-
-    // Setup Pad layout:
-    Float_t vStep = (1. - bMargin - tMargin - (Ny - 1) * vSpacing) / Ny;
-    Float_t hStep = (1. - lMargin - rMargin - (Nx - 1) * hSpacing) / Nx;
-
-    Float_t vposd, vposu, vmard, vmaru, vfactor;
-    Float_t hposl, hposr, hmarl, hmarr, hfactor;
-
-    for (Int_t i = 0; i < Nx; i++) {
-
-        if (i == 0) {
-            hposl = 0.0;
-            hposr = lMargin + hStep;
-            hfactor = hposr - hposl;
-            hmarl = lMargin / hfactor;
-            hmarr = 0.0;
-        } else if (i == Nx - 1) {
-            hposl = hposr + hSpacing;
-            hposr = hposl + hStep + rMargin;
-            hfactor = hposr - hposl;
-            hmarl = 0.0;
-            hmarr = rMargin / (hposr - hposl);
-        } else {
-            hposl = hposr + hSpacing;
-            hposr = hposl + hStep;
-            hfactor = hposr - hposl;
-            hmarl = 0.0;
-            hmarr = 0.0;
-        }
-
-        for (Int_t j = 0; j < Ny; j++) {
-
-            if (j == 0) {
-                vposd = 0.0;
-                vposu = bMargin + vStep;
-                vfactor = vposu - vposd;
-                vmard = bMargin / vfactor;
-                vmaru = 0.0;
-            } else if (j == Ny - 1) {
-                vposd = vposu + vSpacing;
-                vposu = vposd + vStep + tMargin;
-                vfactor = vposu - vposd;
-                vmard = 0.0;
-                vmaru = tMargin / (vposu - vposd);
-            } else {
-                vposd = vposu + vSpacing;
-                vposu = vposd + vStep;
-                vfactor = vposu - vposd;
-                vmard = 0.0;
-                vmaru = 0.0;
-            }
-
-            C->cd(0);
-
-            auto name = TString::Format("pad_%d_%d", i, j);
-            auto pad = (TPad *)C->FindObject(name.Data());
-            if (pad) delete pad;
-                    
-            pad = new TPad(name.Data(), "", hposl, vposd, hposr, vposu);
-            pad->SetLeftMargin(hmarl);
-            pad->SetRightMargin(hmarr);
-            pad->SetBottomMargin(vmard);
-            pad->SetTopMargin(vmaru);
-
-            pad->SetFrameBorderMode(0);
-            pad->SetBorderMode(0);
-            pad->SetBorderSize(0);
-
-            pad->Draw();
-        }
-    }
-}
-
-double XtoPad(double x)
-{
-   double xl, yl, xu, yu;
-   gPad->GetPadPar(xl, yl, xu, yu);
-   double pw = xu - xl;
-   double lm = gPad->GetLeftMargin();
-   double rm = gPad->GetRightMargin();
-   double fw = pw - pw * lm - pw * rm;
-   return (x * fw + pw * lm) / pw;
-}
- 
-double YtoPad(double y)
-{
-   double xl, yl, xu, yu;
-   gPad->GetPadPar(xl, yl, xu, yu);
-   double ph = yu - yl;
-   double tm = gPad->GetTopMargin();
-   double bm = gPad->GetBottomMargin();
-   double fh = ph - ph * bm - ph * tm;
-   return (y * fh + bm * ph) / ph;
-}
+// Function to show the waveforms of a given event
 
 void ShowWaveform(const string& inputFile, int theEvent = 10, int padx_left = 0, int pady_bottom = 0, const int nx = 1, const int ny = 1)
 {
+    //Check the number of pads
+    if ( nx+padx_left > NPAD_X || ny+pady_bottom > NPAD_Y ) {
+        cerr << FAIL << "Too many pads! (press a key...)" << ENDC << endl;
+        cin.get();
+        return;
+    }
+
     //Get the waveforms for the desired event
     DataReader reader(inputFile, "events");
     if(!reader.getEvent(theEvent)) {
@@ -118,8 +30,6 @@ void ShowWaveform(const string& inputFile, int theEvent = 10, int padx_left = 0,
         return;
     } 
     auto& wf = reader.getWaveforms();
-    
-
     
     //Setting up the canvas
     gStyle->SetOptStat(0);
@@ -161,7 +71,8 @@ void ShowWaveform(const string& inputFile, int theEvent = 10, int padx_left = 0,
             }
 
             TGraph* gr = new TGraph(SAMPLES, x_vals, y_vals);
-            
+            gr->SetTitle("");
+
             //Some graphical settings
             Float_t xFactor = pad[0][0]->GetAbsWNDC() / pad[i][j]->GetAbsWNDC();
             Float_t yFactor = pad[0][0]->GetAbsHNDC() / pad[i][j]->GetAbsHNDC();
@@ -204,15 +115,92 @@ void ShowWaveform(const string& inputFile, int theEvent = 10, int padx_left = 0,
     C->Draw();
 }
 
+// FUnction to show the outline of an event in the chamber (xy, xz and yz views of max amplitude)
 void ShowPlots(const string& inputFile, int theEvent = 0)
 {
-    //Get the waveforms for the desired event
+
+    //Get the amplitudes and time max for the desired event
     DataReader reader(inputFile, "events");
     if(!reader.getEvent(theEvent)) {
         cerr << FAIL << "Event not found! (press a key...)" << ENDC << endl;
         cin.get();
         return;
     } 
-    auto& wf = reader.getAmplitudeMax();
+    auto& maxA = reader.getAmplitudeMax();
+    auto& maxT = reader.getTimeMax();
+
+    //Generate the histograms
+    TH2D* hA = new TH2D("hA_XY", "Max_Amplitude_XY", NPAD_X, 0, NPAD_X, NPAD_Y, 0, NPAD_Y);
+    TH2D* hT = new TH2D("hT_XY", "Max_Time_XY", NPAD_X, 0, NPAD_X, NPAD_Y, 0, NPAD_Y);
+    TH2D* hA2 = new TH2D("hA_XZ", "Max_Amplitude_XZ", NPAD_X, 0, NPAD_X, SAMPLES, 0, SAMPLES);
+    TH2D* hA3 = new TH2D("hA_YZ", "Max_Amplitude_YZ", SAMPLES, 0, SAMPLES, NPAD_Y, 0, NPAD_Y); 
+    hA->SetTitle("Max Amplitude - XY view");
+    hT->SetTitle("Max Time - XY view");
+    hA2->SetTitle("Max Amplitude - XZ view");
+    hA3->SetTitle("Max Amplitude - YZ view");
+    hA->SetDirectory(gROOT);
+    hT->SetDirectory(gROOT);
+    hA2->SetDirectory(gROOT);
+    hA3->SetDirectory(gROOT);
+
+    for (int x = 0; x < NPAD_X; x++){
+        for (int y = 0; y < NPAD_Y; y++){
+            int k = padNum(x, y);
+            hA->SetBinContent(x+1, y+1, maxA[k]);
+            hT->SetBinContent(x+1, y+1, maxT[k]);
+            hA2->SetBinContent(x+1, maxT[k]+1, maxA[k]);
+            hA3->SetBinContent(maxT[k]+1, y+1, maxA[k]);
+        }  
+    }
+
+    //Setting up the canvas
+    gStyle->SetOptStat(0);
+    auto C2 = (TCanvas*) gROOT->FindObject("C2");
+    if (C2) delete C2;
+    C2 = new TCanvas("C2", "canvas", 1200, 700);
+    C2->SetFillStyle(4000);
+    C2->Divide(2, 2);
+
+    //Draw the histograms
+    C2->cd(1);
+    hA->GetYaxis()->SetLabelFont(43);
+    hA->GetYaxis()->SetLabelSize(16);
+    hA->GetYaxis()->SetLabelOffset(0.02);
+    hA->GetXaxis()->SetLabelFont(43);
+    hA->GetXaxis()->SetLabelSize(16);
+    hA->GetXaxis()->SetLabelOffset(0.02);
+    hA->Draw("COLZ");
+
+    C2->cd(2);
+    hT->GetYaxis()->SetLabelFont(43);
+    hT->GetYaxis()->SetLabelSize(16);
+    hT->GetYaxis()->SetLabelOffset(0.02);
+    hT->GetXaxis()->SetLabelFont(43);
+    hT->GetXaxis()->SetLabelSize(16);
+    hT->GetXaxis()->SetLabelOffset(0.02);
+    hT->Draw("COLZ");
+
+    C2->cd(3);
+    hA2->GetYaxis()->SetLabelFont(43);
+    hA2->GetYaxis()->SetLabelSize(16);
+    hA2->GetYaxis()->SetLabelOffset(0.02);
+    hA2->GetXaxis()->SetLabelFont(43);
+    hA2->GetXaxis()->SetLabelSize(16);
+    hA2->GetXaxis()->SetLabelOffset(0.02);
+    hA2->Draw("COLZ");
+
+    C2->cd(4);
+    hA3->GetYaxis()->SetLabelFont(43);
+    hA3->GetYaxis()->SetLabelSize(16);
+    hA3->GetYaxis()->SetLabelOffset(0.02);
+    hA3->GetXaxis()->SetLabelFont(43);
+    hA3->GetXaxis()->SetLabelSize(16);
+    hA3->GetXaxis()->SetLabelOffset(0.02);
+    hA3->Draw("COLZ");
+
+    
+    C2->Update();
+    C2->Draw();
+
 }
 
