@@ -14,11 +14,14 @@
 #define    DARK 		"\033[1;30m"
 #define    UNDERLINE "\033[4m"
 
+// ------------------------------------------------------------------------------------ //
+//CONSTANTS OF THE CHAMBER
 constexpr int NPAD_X = 36;
 constexpr int NPAD_Y = 32;
 constexpr int SAMPLES = 510;
 constexpr int PADS = NPAD_X * NPAD_Y;
 
+// ------------------------------------------------------------------------------------ //
 //USEFUL FUNCTIONS FOR PAD NUMBERS AND ARRAY CONVERSION
 int padNum(int i, int j)
 {
@@ -35,7 +38,7 @@ int jFrompad(int padnum)
     return(padnum / NPAD_X);
 }
 
-
+// ------------------------------------------------------------------------------------ //
 //FUNCTIONS FOR ROOT VISUALIZATION
 void CanvasPartition(TCanvas *C, const Int_t Nx, const Int_t Ny, Float_t lMargin, Float_t rMargin, Float_t bMargin,
     Float_t tMargin, Float_t vSpacing, Float_t hSpacing)
@@ -136,9 +139,63 @@ double YtoPad(double y)
    return (y * fh + bm * ph) / ph;
 }
 
+// ------------------------------------------------------------------------------------ //
+//FUNCTIONS FOR ROOT FITTING
+Double_t BiGaus(Double_t* x, Double_t* par)
+{
+    Double_t xx = x[0];
+    Double_t A = par[0];
+    Double_t mu = par[1];
+    Double_t sigma_rise = par[2];
+    Double_t sigma_fall = par[3];
+    Double_t sigma = xx < mu ? sigma_rise : sigma_fall;
+
+    return A * TMath::Gaus(xx, mu, sigma);
+}
+
+// ------------------------------------------------------------------------------------ //
+//Fill vector for peak fitting
+void FillFitVector(bool sat, vector<double>& amp, vector<double>& time, vector<double>& fit_amp, vector<double>& fit_time)
+{
+    //find the maximum amplitude and time
+    auto max = max_element(amp.begin(), amp.end());
+    double max_value = *max;
+    auto max_index = distance(amp.begin(), max);
+    double max_time = time[max_index];
+
+    if(sat){
+        //find the saturated region
+        int start = max_index;
+        int end = max_index;
+        while(start - 1 >= 0 && abs(amp[start] - max_value) <= 1){
+            start--;
+        }
+        while(end + 1 < amp.size() && abs(amp[end] - max_value) <= 1){
+            end++;
+        }
+        //fill the fit vectors
+        for(int i = start - 5; i < start; ++i){
+            if(i<0 || i>= amp.size()) continue;
+            fit_amp.push_back(amp[i]);
+            fit_time.push_back(time[i]);
+        }
+        for(int i = end + 1; i <= end + 5; ++i){
+            if(i<0 || i>= amp.size()) continue;
+            fit_amp.push_back(amp[i]);
+            fit_time.push_back(time[i]);
+        }
+
+    } 
+    else{
+        //fill the fit vectors
+        for(int i = max_index - 5; i < max_index + 5; i++){
+            if(i<0 || i>=amp.size()) continue;
+            fit_amp.push_back(amp[i]);
+            fit_time.push_back(time[i]);
+        }
+    }
 
 
-
-
+}
 
 #endif

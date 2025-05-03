@@ -17,6 +17,7 @@ private:
     TTree* _tree;
     int _evID;
     int _activePads[PADS];
+    int _flags[PADS];
     float _baseline[PADS];
     float _maxAmplitudes[PADS];
     float _maxTimes[PADS];
@@ -52,6 +53,7 @@ TPCAnalysis::TPCAnalysis(const string& filename)
 
     _tree->Branch("evID", &_evID);
     _tree->Branch("actPad", &_activePads);
+    _tree->Branch("flags", &_flags);
     _tree->Branch("baseline", &_baseline);
     _tree->Branch("maxA", &_maxAmplitudes);
     _tree->Branch("maxT", &_maxTimes);
@@ -70,6 +72,7 @@ void TPCAnalysis::ResetOutput()
     for (int k = 0; k < PADS; k++){
         
         _activePads[k]=0;
+        _flags[k]=0;
         _baseline[k]=0;
         _integrals[k]=0;
         _maxAmplitudes[k]=0;
@@ -103,59 +106,75 @@ void TPCAnalysis::IdentifyActivePads(const double waveforms[PADS][SAMPLES])
 
 
 
-void TPCAnalysis::AnalyzeEvent(const double waveforms[PADS][SAMPLES])
+void TPCAnalysis::AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES])
 {
     ResetOutput();
     IdentifyActivePads(waveforms);
 
-    vector<float> amp;
-    vector<float> time;
+    _evID = ev;
+    vector<double> amp, time, fit_amp, fit_time;
+
+    //function for waveform peak fitting and reconstruction
+    TF1* f_bigaus = new TF1("f_bigaus", BiGaus, 0, SAMPLES, 4);
+    f_bigaus->SetParameters(100,140,10,10);
+    f_bigaus->SetParNames("A", "mu", "sigma_rise", "sigma_fall");
+
+    //pad analysis
     for (int k = 0; k < PADS; k++){
         amp.clear();
         time.clear();
+        fit_amp.clear();
+        fit_time.clear();
 
-        _evID++;
-        float max = 0;
-        float time_max = 0;
+        double max = 0;
+        double time_max = 0;
 
-        cases(_activePads[k]){
-            case 0: //pad is inactive
-                break;
-            case 1: //pad is active, but not saturated
-                //fill amp and time with true samples
-                for (int s = 0; s < SAMPLES; s++){
-                    if(waveforms[k][s]>0){
-                        amp.push_back(waveforms[k][s]);
-                        time.push_back(s);
-                    }
-                }
+        //Check if the pad is active or saturated
+        bool sat;
+        if (_activePads[k] == 0) continue; //pad is inactive
+        else if (_activePads[k] == 1) sat = false;
+        else if (_activePads[k] == 2) sat = true;
+
+        
+        //fill amp and time with true samples
+        for (int s = 0; s < SAMPLES; s++){
+            if(waveforms[k][s]>0){
+                amp.push_back(waveforms[k][s]);
+                time.push_back(s);
+            }
+        }        
                 
-                //find baseline (from first 10 samples ? )
-                for (int s = 0; s < 10; s++){
-                    _baseline[k]+=amp[s];
-                }
-                _baseline[k]/=10;
-
-                //find max amplitude and time (easy way??)
-                for (int s = 0; s < amp.size(); s++){
-                    if(amp[s]>max){
-                        max=amp[s];
-                        time_max=time[s];
-                    }
-                }
-                _maxAmplitudes[k]=max - _baseline[k];
-                _maxTimes[k]=time_max;
-                
-                //find integral
-
-
-
-                break;
-
-
-            case 2: //pad is saturated
-                _baseline[k]=waveforms[k][SAMPLES-1]; break;
+        //find baseline (from first 5 samples?)
+        for (int s = 0; s < 5; s++){
+            _baseline[k]+=amp[s];
         }
+        _baseline[k]/=5;
+
+        //find max amplitude and time
+        for (int s = 0; s < amp.size(); s++){
+            if(amp[s]>max){
+                max=amp[s];
+                time_max=time[s];
+            }
+        }
+
+        FillFitVector(sat, amp, time, fit_amp, fit_time);
+        TGraph* g = new TGraph(fit_amp.size(), &fit_time[0], &fit_amp[0]);
+        f_bigaus->SetParameters(max, time_max, 10, 10);
+        TFitResultPtr res = g->Fit(f_bigaus, "RS");
+                
+        if(res->IsValid()){
+            _maxTimes[k] = f_bigaus->GetParameter(1);
+            _maxAmplitudes[k] = f_bigaus->Eval(_maxTimes[k]) - _baseline[k];
+        } else {    //naive values if fit was not successful
+            _flags[k] = 1; //flag for fit failure
+            _maxAmplitudes[k] = max - _baseline[k]; 
+            _maxTimes[k] = time_max;
+        }
+
+        //find integral
+
+        
 
 
 
