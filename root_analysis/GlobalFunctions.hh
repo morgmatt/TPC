@@ -141,6 +141,7 @@ double YtoPad(double y)
 
 // ------------------------------------------------------------------------------------ //
 //FUNCTIONS FOR ROOT FITTING
+//Bigaussian plus linear background
 Double_t BiGaus(Double_t* x, Double_t* par)
 {
     Double_t xx = x[0];
@@ -150,7 +151,11 @@ Double_t BiGaus(Double_t* x, Double_t* par)
     Double_t sigma_fall = par[3];
     Double_t sigma = xx < mu ? sigma_rise : sigma_fall;
 
-    return A * TMath::Gaus(xx, mu, sigma);
+    Double_t signal = A * TMath::Gaus(xx, mu, sigma);
+    Double_t offset = par[4];
+    Double_t slope = par[5];
+    Double_t background = offset + slope * xx;
+    return signal + background;
 }
 
 // ------------------------------------------------------------------------------------ //

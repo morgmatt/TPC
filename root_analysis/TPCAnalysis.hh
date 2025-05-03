@@ -18,10 +18,10 @@ private:
     int _evID;
     int _activePads[PADS];
     int _flags[PADS];
-    float _baseline[PADS];
-    float _maxAmplitudes[PADS];
-    float _maxTimes[PADS];
-    float _integrals[PADS];
+    double _baseline[PADS][2];
+    double _maxAmplitudes[PADS];
+    double _maxTimes[PADS];
+    double _integrals[PADS];
     
     void ResetOutput();
 
@@ -51,13 +51,13 @@ TPCAnalysis::TPCAnalysis(const string& filename)
         return;
     }
 
-    _tree->Branch("evID", &_evID);
-    _tree->Branch("actPad", &_activePads);
-    _tree->Branch("flags", &_flags);
-    _tree->Branch("baseline", &_baseline);
-    _tree->Branch("maxA", &_maxAmplitudes);
-    _tree->Branch("maxT", &_maxTimes);
-    _tree->Branch("maxT", &_integrals);
+    _tree->Branch("evID", &_evID, "evID/I");
+    _tree->Branch("actPad", &_activePads, Form("activePads[%d]/I", PADS));
+    _tree->Branch("flags", &_flags, Form("flags[%d]/I", PADS));
+    _tree->Branch("baseline", &_baseline, Form("baseline[%d][2]/D", PADS));
+    _tree->Branch("maxA", &_maxAmplitudes, Form("maxA[%d]/D", PADS));
+    _tree->Branch("maxT", &_maxTimes, Form("maxT[%d]/D", PADS));
+    _tree->Branch("maxT", &_integrals, Form("integrals[%d]/D", PADS));
 }
 
 TPCAnalysis::~TPCAnalysis()
@@ -115,9 +115,12 @@ void TPCAnalysis::AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES])
     vector<double> amp, time, fit_amp, fit_time;
 
     //function for waveform peak fitting and reconstruction
-    TF1* f_bigaus = new TF1("f_bigaus", BiGaus, 0, SAMPLES, 4);
-    f_bigaus->SetParameters(100,140,10,10);
-    f_bigaus->SetParNames("A", "mu", "sigma_rise", "sigma_fall");
+    TF1* f_bigaus = new TF1("f_bigaus", BiGaus, 0, SAMPLES, 6);
+    TF1* f_bckg = new TF1("f_bckg", "pol1", 0, SAMPLES);
+    f_bigaus->SetParameters(100,140,10,10, 200, 0);
+    f_bigaus->SetParNames("A", "mu", "sigma_rise", "sigma_fall", "offset", "slope");
+    f_bckg->SetParameters(200, 0);
+    f_bckg->SetParNames("offset", "slope");
 
     //pad analysis
     for (int k = 0; k < PADS; k++){
@@ -128,6 +131,7 @@ void TPCAnalysis::AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES])
 
         double max = 0;
         double time_max = 0;
+        double integral = 0;
 
         //Check if the pad is active or saturated
         bool sat;
@@ -144,14 +148,12 @@ void TPCAnalysis::AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES])
             }
         }        
                 
-        //find baseline (from first 5 samples?)
-        for (int s = 0; s < 5; s++){
-            _baseline[k]+=amp[s];
-        }
-        _baseline[k]/=5;
+        //find baseline naive (from first and last sample, not very good)
+        _baseline[k][1] = (amp[0] - amp[-1]) / (time[0] - time[-1]); //slope
+        _baseline[k][0] = amp[0] - _baseline[k][1] * time[0]; //offset
 
         //find max amplitude and time
-        for (int s = 0; s < amp.size(); s++){
+        for (size_t s = 0; s < amp.size(); s++){
             if(amp[s]>max){
                 max=amp[s];
                 time_max=time[s];
@@ -164,15 +166,28 @@ void TPCAnalysis::AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES])
         TFitResultPtr res = g->Fit(f_bigaus, "RS");
                 
         if(res->IsValid()){
+            _baseline[k][0] = f_bigaus->GetParameter(4);
+            _baseline[k][1] = f_bigaus->GetParameter(5);
             _maxTimes[k] = f_bigaus->GetParameter(1);
-            _maxAmplitudes[k] = f_bigaus->Eval(_maxTimes[k]) - _baseline[k];
+            _maxAmplitudes[k] = f_bigaus->Eval(_maxTimes[k]) - _baseline[k][0] - _baseline[k][1] * _maxTimes[k];
+
         } else {    //naive values if fit was not successful
-            _flags[k] = 1; //flag for fit failure
+            _flags[k] += 1; //flag for fit failure
             _maxAmplitudes[k] = max - _baseline[k]; 
             _maxTimes[k] = time_max;
         }
 
-        //find integral
+        //find integral: use fit function if present, otherwise trapezoidal rule
+        if(res->IsValid()){
+            f_bckg->SetParameters(_baseline[k][0], _baseline[k][1]);
+            _integrals[k] = f_bigaus->Integral(time[0], time[-1]) - f_bckg->Integral(time[0], time[-1]);
+        } else {
+            for (size_t s = 1; s < time.size(); s++){
+                double dt = time[s] - time[s-1];
+                integral += 1/2 * dt * (amp[s] + amp[s-1]);
+            }
+            _integrals[k] = integral;
+        }
 
         
 
