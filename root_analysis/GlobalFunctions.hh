@@ -1,5 +1,12 @@
 #ifndef GLOBALFUNCTIONS_HH
 #define GLOBALFUNCTIONS_HH
+#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <cmath>
+#include <TCanvas.h>
+#include <TPad.h>
+
 #define	   HEADER 	"\033[95m"
 #define    OKBLUE 	"\033[94m"
 #define    OKBLUE2 	"\033[1;34m"

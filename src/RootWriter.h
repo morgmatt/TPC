@@ -16,7 +16,7 @@ private:
     int eventID;                                        //Event number
     double data[n::pads][n::samples];  //complete waveforms
     double NaiveMaxAmpl[n::pads];      //amplitude max value for each pad
-    int NaiveMaxTime[n::pads];         //sample time of amplitude max value for each pad
+    double NaiveMaxTime[n::pads];         //sample time of amplitude max value for each pad
 
 public:
     RootWriter(const std::string& filename);

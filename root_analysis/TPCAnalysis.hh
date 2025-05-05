@@ -16,7 +16,7 @@ private:
     TFile* _file;
     TTree* _tree;
     int _evID;
-    int _activePads[PADS];
+    int _padStatus[PADS];
     int _flags[PADS];
     double _baseline[PADS][2];
     double _maxAmplitudes[PADS];
@@ -29,8 +29,8 @@ public:
     TPCAnalysis(const string& filename);
     ~TPCAnalysis();
 
-    void IdentifyActivePads(const double waveforms[PADS][SAMPLES]);
-    void AnalyzeEvent(const double waveforms[PADS][SAMPLES]);
+    void IdentifyPadStatus(const double waveforms[PADS][SAMPLES]);
+    void AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES]);
     void WriteOutput();
 };
 
@@ -52,12 +52,12 @@ TPCAnalysis::TPCAnalysis(const string& filename)
     }
 
     _tree->Branch("evID", &_evID, "evID/I");
-    _tree->Branch("actPad", &_activePads, Form("activePads[%d]/I", PADS));
+    _tree->Branch("padStatus", &_padStatus, Form("activePads[%d]/I", PADS));
     _tree->Branch("flags", &_flags, Form("flags[%d]/I", PADS));
     _tree->Branch("baseline", &_baseline, Form("baseline[%d][2]/D", PADS));
     _tree->Branch("maxA", &_maxAmplitudes, Form("maxA[%d]/D", PADS));
     _tree->Branch("maxT", &_maxTimes, Form("maxT[%d]/D", PADS));
-    _tree->Branch("maxT", &_integrals, Form("integrals[%d]/D", PADS));
+    _tree->Branch("integral", &_integrals, Form("integrals[%d]/D", PADS));
 }
 
 TPCAnalysis::~TPCAnalysis()
@@ -71,7 +71,7 @@ void TPCAnalysis::ResetOutput()
     _evID = 0;
     for (int k = 0; k < PADS; k++){
         
-        _activePads[k]=0;
+        _padStatus[k]=0;
         _flags[k]=0;
         _baseline[k]=0;
         _integrals[k]=0;
@@ -86,7 +86,7 @@ void TPCAnalysis::WriteOutput()
     _tree->Write();
 }
 
-void TPCAnalysis::IdentifyActivePads(const double waveforms[PADS][SAMPLES])
+void TPCAnalysis::IdentifyPadStatus(const double waveforms[PADS][SAMPLES])
 {
     for (int k = 0; k < PADS; k++){
         double max = 0;
@@ -98,9 +98,9 @@ void TPCAnalysis::IdentifyActivePads(const double waveforms[PADS][SAMPLES])
             } 
             else if(waveforms[k][s]==max) max_count++;
         }
-        if(max>0) _activePads[k]=1;                          //pad is active
-        else if(max_count>2 && max > 4000) _activePads[k]=2; //pad is saturated
-        else _activePads[k]=0;                               //pad is inactive
+        if(max>0) _padStatus[k]=1;                          //pad is active
+        else if(max_count>2 && max > 4000) _padStatus[k]=2; //pad is saturated
+        else _padStatus[k]=0;                               //pad is inactive
     }
 }
 
@@ -109,7 +109,7 @@ void TPCAnalysis::IdentifyActivePads(const double waveforms[PADS][SAMPLES])
 void TPCAnalysis::AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES])
 {
     ResetOutput();
-    IdentifyActivePads(waveforms);
+    IdentifyPadStatus(waveforms);
 
     _evID = ev;
     vector<double> amp, time, fit_amp, fit_time;
@@ -135,9 +135,9 @@ void TPCAnalysis::AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES])
 
         //Check if the pad is active or saturated
         bool sat;
-        if (_activePads[k] == 0) continue; //pad is inactive
-        else if (_activePads[k] == 1) sat = false;
-        else if (_activePads[k] == 2) sat = true;
+        if (_padStatus[k] == 0) continue; //pad is inactive
+        else if (_padStatus[k] == 1) sat = false;
+        else if (_padStatus[k] == 2) sat = true;
 
         
         //fill amp and time with true samples
@@ -173,7 +173,7 @@ void TPCAnalysis::AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES])
 
         } else {    //naive values if fit was not successful
             _flags[k] += 1; //flag for fit failure
-            _maxAmplitudes[k] = max - _baseline[k]; 
+            _maxAmplitudes[k] = max - _baseline[k][0] - _baseline[k][1] * time_max;; 
             _maxTimes[k] = time_max;
         }
 
@@ -187,15 +187,7 @@ void TPCAnalysis::AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES])
                 integral += 1/2 * dt * (amp[s] + amp[s-1]);
             }
             _integrals[k] = integral;
-        }
-
-        
-
-
-
-
-
-        
+        }  
     }
     _tree->Fill();
 

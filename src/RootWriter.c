@@ -17,7 +17,7 @@ RootWriter::RootWriter(const std::string& filename)
     tree->Branch("evID", &eventID, "eventID/I");
     tree->Branch("wf", data, Form("data[%d][%d]/D", n::pads, n::samples));
     tree->Branch("maxA", NaiveMaxAmpl, Form("NaiveMaxAmpl[%d]/D", n::pads));
-    tree->Branch("maxT", NaiveMaxTime, Form("NaiveMaxTime[%d]/I", n::pads));
+    tree->Branch("maxT", NaiveMaxTime, Form("NaiveMaxTime[%d]/D", n::pads));
     isOpen = true;
 }
 
@@ -35,7 +35,7 @@ void RootWriter::AddEvent(int ev, const double val[n::pads][n::samples])
     //Loop over all pads
     for (int k = 0; k < n::pads; k++){
         double max = 0;
-        int time_max = 0;
+        double time_max = 0;
         for (int i = 0; i < n::samples; i++){
             data[k][i]=val[k][i];
 
