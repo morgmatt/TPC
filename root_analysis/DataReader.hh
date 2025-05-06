@@ -14,6 +14,15 @@ enum class TreeFormat
     Analyzed
 };
 
+struct Pulse
+{
+    int pad;
+    double time;
+    double amplitude;
+    double integral;
+    int flag;
+};
+
 // DATA READER CLASS
 // Now it handles both analyzed and basic wf trees
 class DataReader
@@ -61,6 +70,7 @@ public:
     const double (&getIntegrals() const)[PADS];
     const int (&getPadStatus() const)[PADS];
     const int (&getFlags() const)[PADS];
+    vector<Pulse> EventPulseConversion();
     
 };
 
@@ -143,7 +153,6 @@ const double (&DataReader::getWaveforms() const)[PADS][SAMPLES]
     if (_format != TreeFormat::Basic) {
         cerr << FAIL2 << "This tree does not have waveforms (press a key...)" << ENDC << endl;
         cin.get();
-        return -1;
     }
     return _waveform;
 }
@@ -163,7 +172,6 @@ const double (&DataReader::getIntegrals() const)[PADS]
     if (_format != TreeFormat::Analyzed) {
         cerr << FAIL2 << "This tree does not have integrals (press a key...)" << ENDC << endl;
         cin.get();
-        return -1;
     }
     return _integrals;
 }
@@ -173,7 +181,6 @@ const int (&DataReader::getPadStatus() const)[PADS]
     if (_format != TreeFormat::Analyzed) {
         cerr << FAIL2 << "This tree does not have pad status info (press a key...)" << ENDC << endl;
         cin.get();
-        return -1;
     }
     return _padStatus;
 }
@@ -183,9 +190,30 @@ const int (&DataReader::getFlags() const)[PADS]
     if (_format != TreeFormat::Analyzed) {
         cerr << FAIL2 << "This tree does not have pad status info (press a key...)" << ENDC << endl;
         cin.get();
-        return -1;
     }
     return _flags;
+}
+
+vector<Pulse> DataReader::EventPulseConversion()
+{
+    vector<Pulse> pulses;
+    if(_format != TreeFormat::Analyzed){
+        cerr << FAIL2 << "This tree does not have the right structure for pulse conversion" << ENDC << endl;
+        return nullptr;
+    }
+    pulses.reserve(PADS);
+    for(int k = 0; k < PADS; k++){
+        if(_padStatus[k] != 0){
+            Pulse pulse;
+            pulse.pad = k;
+            pulse.time = _maxT[k];
+            pulse.amplitude = _maxA[k];
+            pulse.integral = _integrals[k];
+            pulse.flag = _flags[k] * 10 + _padStatus[k];;
+            pulses.push_back(pulse);
+        }
+    }
+    return pulses;
 }
 
 #endif // DATA_READER

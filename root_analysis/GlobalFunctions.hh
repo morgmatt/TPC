@@ -158,7 +158,7 @@ Double_t BiGaus(Double_t* x, Double_t* par)
     Double_t sigma_fall = par[3];
     Double_t sigma = xx < mu ? sigma_rise : sigma_fall;
 
-    Double_t signal = A * TMath::Gaus(xx, mu, sigma);
+    Double_t signal = A * exp(-(xx - mu)*(xx - mu)/(2 * sigma * sigma));;
     Double_t offset = par[4];
     Double_t slope = par[5];
     Double_t background = offset + slope * xx;
@@ -186,12 +186,12 @@ void FillFitVector(bool sat, vector<double>& amp, vector<double>& time, vector<d
             end++;
         }
         //fill the fit vectors
-        for(int i = start - 5; i < start; ++i){
+        for(int i = start - 10; i < start; ++i){
             if(i<0 || i>= amp.size()) continue;
             fit_amp.push_back(amp[i]);
             fit_time.push_back(time[i]);
         }
-        for(int i = end + 1; i <= end + 5; ++i){
+        for(int i = end + 1; i <= end + 10; ++i){
             if(i<0 || i>= amp.size()) continue;
             fit_amp.push_back(amp[i]);
             fit_time.push_back(time[i]);
@@ -200,7 +200,7 @@ void FillFitVector(bool sat, vector<double>& amp, vector<double>& time, vector<d
     } 
     else{
         //fill the fit vectors
-        for(int i = max_index - 5; i < max_index + 5; i++){
+        for(int i = max_index - 10; i < max_index + 10; i++){
             if(i<0 || i>=amp.size()) continue;
             fit_amp.push_back(amp[i]);
             fit_time.push_back(time[i]);
