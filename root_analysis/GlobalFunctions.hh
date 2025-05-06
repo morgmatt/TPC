@@ -35,12 +35,12 @@ int padNum(int i, int j)
     return(j * NPAD_X + i);
 }
 
-int iFrompad(int padnum)
+int XFrompad(int padnum)
 {
     return(padnum % NPAD_X);
 }
 
-int jFrompad(int padnum)
+int YFrompad(int padnum)
 {
     return(padnum / NPAD_X);
 }

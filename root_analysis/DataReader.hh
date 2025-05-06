@@ -16,7 +16,8 @@ enum class TreeFormat
 
 struct Pulse
 {
-    int pad;
+    int xpad;
+    int ypad;
     double time;
     double amplitude;
     double integral;
@@ -205,7 +206,8 @@ vector<Pulse> DataReader::EventPulseConversion()
     for(int k = 0; k < PADS; k++){
         if(_padStatus[k] != 0){
             Pulse pulse;
-            pulse.pad = k;
+            pulse.xpad = XFrompad(k);
+            pulse.ypad = YFrompad(k);
             pulse.time = _maxT[k];
             pulse.amplitude = _maxA[k];
             pulse.integral = _integrals[k];
