@@ -17,6 +17,7 @@
 #include <iostream>
 #include <stdio.h>
 #include <vector>
+#include <cstdint>
 
 //#define DEBUG
 
@@ -51,7 +52,7 @@ extern DatumContext dc;
 extern PrintFilter pf;
 extern int verbose;
 extern int iEvent;
-extern std::vector<long int> eventPos;
+extern std::vector<uint64_t> eventPos;
 extern Pixel P;
 extern int maxev;
 extern int prevmaxev;
@@ -232,7 +233,8 @@ void scan() {
                      firstEv=evnum;
                   }
                   else if (evnum!=prevEvnum) {
-                     eventPos.push_back(fea.TotalFileByteRead - sizeof(unsigned short));
+                     if(evnum >= 65536) eventPos.push_back(fea.TotalFileByteRead - 3*sizeof(unsigned short));
+                     else eventPos.push_back(fea.TotalFileByteRead - sizeof(unsigned short));
                      prevEvnum = evnum;
                   }
                }
@@ -780,7 +782,7 @@ int WriteEvent(int ev0, RootWriter& writer) {
       return 0; // Exit if the index is out of bounds
    }
    fseek(param.fsrc, eventPos[ev0-1], SEEK_SET); 
-
+   
    // Scan the file
    bool done = true;
    int evnum = -1;
@@ -799,9 +801,9 @@ int WriteEvent(int ev0, RootWriter& writer) {
 
          // Interpret datum
          if ((err = Datum_Decode(&dc, datum)) < 0) {
-            //printf("%d Datum_Decode: %s\n", err, &dc.ErrorString[0]);
+            printf("%d Datum_Decode: %s\n", err, &dc.ErrorString[0]);
             //done = true;
-            done = false; // esci se c'e' errore
+            done = false; 
          }
          else {
          // Decode
@@ -820,23 +822,23 @@ int WriteEvent(int ev0, RootWriter& writer) {
 
                if (dc.ChannelIndex!=15 && 
                    dc.ChannelIndex!=28 &&
-		            dc.ChannelIndex!=53 && 
-		            dc.ChannelIndex!=66 && 
-		            dc.ChannelIndex >2  && 
-		            dc.ChannelIndex <79) {
+		             dc.ChannelIndex!=53 && 
+		             dc.ChannelIndex!=66 && 
+		             dc.ChannelIndex >2  && 
+		             dc.ChannelIndex <79) {
 
-                   // histo and display
-                   int x = T2K.i(dc.CardIndex, dc.ChipIndex, daq.connector(dc.ChannelIndex));
-                   int y = T2K.j(dc.CardIndex, dc.ChipIndex, daq.connector(dc.ChannelIndex));
-                   int k = padNum(x, y);
-                   int a = (int)dc.AbsoluteSampleIndex;
-                   double b = (double)dc.AdcSample;
+                  // histo and display
+                  int x = T2K.i(dc.CardIndex, dc.ChipIndex, daq.connector(dc.ChannelIndex));
+                  int y = T2K.j(dc.CardIndex, dc.ChipIndex, daq.connector(dc.ChannelIndex));
+                  int k = padNum(x, y);
+                  int a = (int)dc.AbsoluteSampleIndex;
+                  double b = (double)dc.AdcSample;
 
-                   if(k<0 || k>=n::pads || a<0 || a>=n::samples) {
-                      //fprintf(stderr, "Error: Invalid pad index %d or sample index %d\n", k, a);
-                      continue; // Skip this iteration if indices are invalid
-                   }
-                   ADCvsTIME[k][a]=b;
+                  if(k<0 || k>=n::pads || a<0 || a>=n::samples) {
+                     //fprintf(stderr, "Error: Invalid pad index %d or sample index %d\n", k, a);
+                     continue; // Skip this iteration if indices are invalid
+                  }
+                  ADCvsTIME[k][a]=b;
                }
             }
             else if (dc.ItemType==IT_DATA_FRAME){}
@@ -862,7 +864,7 @@ int WriteEvent(int ev0, RootWriter& writer) {
    } // while  
 
    //Adding the event to ROOT TTree
-   bool check = false;
+   //bool check = false;
    int active_pads = 0;
    for(int k=0;k<n::pads;k++) {
       for(int l=0;l<n::samples;l++) {
