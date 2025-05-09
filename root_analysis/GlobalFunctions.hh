@@ -27,6 +27,38 @@ constexpr int NPAD_X = 36;
 constexpr int NPAD_Y = 32;
 constexpr int SAMPLES = 510;
 constexpr int PADS = NPAD_X * NPAD_Y;
+constexpr double PAD_WIDTH = 1.0; //cm
+constexpr double PAD_HEIGHT = 1.0; //cm
+
+//STRUCTURES FOR THE DATA ANALYSIS
+struct Pulse
+{
+    int xpad;
+    int ypad;
+    double time;
+    double amplitude;
+    double integral;
+    int flag;
+};
+struct Hit
+{
+    double x;
+    double y;
+    double z;
+    double time;
+    double charge;
+    //vector<Pulse> pulses;
+};
+
+struct Track
+{
+    vector<Hit> hits;
+    double intercept;
+    double slope;
+    double chi2;
+
+}
+
 
 // ------------------------------------------------------------------------------------ //
 //USEFUL FUNCTIONS FOR PAD NUMBERS AND ARRAY CONVERSION
@@ -166,7 +198,7 @@ Double_t BiGaus(Double_t* x, Double_t* par)
 }
 
 // ------------------------------------------------------------------------------------ //
-//Fill vector for peak fitting
+//Fill vector for peak fitting of a waveform
 void FillFitVector(bool sat, vector<double>& amp, vector<double>& time, vector<double>& fit_amp, vector<double>& fit_time)
 {
     //find the maximum amplitude and time

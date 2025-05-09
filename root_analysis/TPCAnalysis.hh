@@ -36,7 +36,7 @@ public:
 
 TPCAnalysis::TPCAnalysis(const string& filename)
 {
-    _file = new TFile(filename.c_str(), "RECREATE");
+    _file = new TFile(filename.c_str(), "WRITE");
     if(!_file){
         cerr << FAIL << "File not found [" << filename << "] (press a key...)" << ENDC << endl;
         cin.get();

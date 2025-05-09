@@ -14,16 +14,6 @@ enum class TreeFormat
     Analyzed
 };
 
-struct Pulse
-{
-    int xpad;
-    int ypad;
-    double time;
-    double amplitude;
-    double integral;
-    int flag;
-};
-
 // DATA READER CLASS
 // Now it handles both analyzed and basic wf trees
 class DataReader
