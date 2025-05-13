@@ -6,34 +6,54 @@
 #include "TrackFinder.hh"
 #include "DBSCAN.hh"
 
-void ShowClusters(vector<Pulse>& pulses)
+void ShowClusters(vector<Pulse>& pulsesXY, vector<Pulse>& pulsesYZ)
 {
 
     //Generate the histograms
     TH2D* hA = new TH2D("hA_XY", "Max_Amplitude_XY", NPAD_X, 0, NPAD_X, NPAD_Y, 0, NPAD_Y);
-    TH2D* hT = new TH2D("hT_XY", "Max_Time_XY", NPAD_X, 0, NPAD_X, NPAD_Y, 0, NPAD_Y);
-    TH2D* hA2 = new TH2D("hA_XZ", "Max_Amplitude_XZ", NPAD_X, 0, NPAD_X, SAMPLES, 0, SAMPLES);
-    TH2D* hA3 = new TH2D("hA_YZ", "Max_Amplitude_YZ", SAMPLES, 0, SAMPLES, NPAD_Y, 0, NPAD_Y); 
-    hA->SetTitle("Max Amplitude - XY view");
-    hT->SetTitle("Max Time - XY view");
-    hA2->SetTitle("Max Amplitude - XZ view");
-    hA3->SetTitle("Max Amplitude - YZ view");
+    TH2D* hA2 = new TH2D("hA_XY", "Max_Amplitude_XY", NPAD_X, 0, NPAD_X, NPAD_Y, 0, NPAD_Y);
+    TH2D* hA3 = new TH2D("hA_YZ", "Max_Amplitude_YZ", SAMPLES, 0, SAMPLES, NPAD_Y, 0, NPAD_Y);
+    TH2D* hA4 = new TH2D("hA_YZ", "Max_Amplitude_YZ", SAMPLES, 0, SAMPLES, NPAD_Y, 0, NPAD_Y); 
+    hA->SetTitle("ClusterID - XY scan - XY view");
+    hA2->SetTitle("ClusterID - YZ scan - XY view");
+    hA3->SetTitle("ClusterID - XY scan - YZ view");
+    hA4->SetTitle("ClusterID - YZ scan - YZ view");
     hA->SetDirectory(gROOT);
-    hT->SetDirectory(gROOT);
+    hA4->SetDirectory(gROOT);
     hA2->SetDirectory(gROOT);
     hA3->SetDirectory(gROOT);
 
     //Loop over all hits
-    for(auto pulse : pulses){
+    
+    for(size_t i = 0; i < pulsesXY.size(); i++){
+        auto pulse = pulsesXY[i];
+        auto pulse2 = pulsesYZ[i];
         int x = pulse.xpad;
         int y = pulse.ypad;
-        hA->SetBinContent(x, y, pulse.clusterID*100);
-        hT->SetBinContent(x, y, pulse.time);
-        hA2->SetBinContent(x, (int)pulse.time, pulse.clusterID*100);
-        hA3->SetBinContent((int)pulse.time, y, pulse.clusterID*100);
-
+        hA2->SetBinContent(x, y, pulse2.clusterID);
+        hA4->SetBinContent((int)pulse.time, y,  pulse2.clusterID);
+        
+        hA->SetBinContent(x, y, pulse.clusterID);
+        hA3->SetBinContent((int)pulse.time, y, pulse.clusterID);
     }
-    
+    /*
+    for(auto pulse : pulsesXY){
+        int x = pulse.xpad;
+        int y = pulse.ypad;
+        hA->SetBinContent(x, y, pulse.clusterID);
+        hA3->SetBinContent((int)pulse.time, y, pulse.clusterID);
+        
+    }
+    for(auto pulse : pulsesYZ){
+        int x = pulse.xpad;
+        int y = pulse.ypad;
+        hA->AddBinContent(x, y, pulse.clusterID);
+        hA3->AddBinContent((int)pulse.time, y, pulse.clusterID);
+        
+        hA2->SetBinContent(x, y, pulse.clusterID*10);
+        hA4->SetBinContent((int)pulse.time, y, pulse.clusterID*10);
+    }
+    */
 
     //Setting up the canvas
     gStyle->SetOptStat(0);
@@ -53,16 +73,16 @@ void ShowClusters(vector<Pulse>& pulses)
     hA->GetXaxis()->SetLabelOffset(0.02);
     hA->Draw("COLZ");
 
-    C2->cd(2);
-    hT->GetYaxis()->SetLabelFont(43);
-    hT->GetYaxis()->SetLabelSize(16);
-    hT->GetYaxis()->SetLabelOffset(0.02);
-    hT->GetXaxis()->SetLabelFont(43);
-    hT->GetXaxis()->SetLabelSize(16);
-    hT->GetXaxis()->SetLabelOffset(0.02);
-    hT->Draw("COLZ");
+    C2->cd(4);
+    hA4->GetYaxis()->SetLabelFont(43);
+    hA4->GetYaxis()->SetLabelSize(16);
+    hA4->GetYaxis()->SetLabelOffset(0.02);
+    hA4->GetXaxis()->SetLabelFont(43);
+    hA4->GetXaxis()->SetLabelSize(16);
+    hA4->GetXaxis()->SetLabelOffset(0.02);
+    hA4->Draw("COLZ");
 
-    C2->cd(3);
+    C2->cd(2);
     hA2->GetYaxis()->SetLabelFont(43);
     hA2->GetYaxis()->SetLabelSize(16);
     hA2->GetYaxis()->SetLabelOffset(0.02);
@@ -71,7 +91,7 @@ void ShowClusters(vector<Pulse>& pulses)
     hA2->GetXaxis()->SetLabelOffset(0.02);
     hA2->Draw("COLZ");
 
-    C2->cd(4);
+    C2->cd(3);
     hA3->GetYaxis()->SetLabelFont(43);
     hA3->GetYaxis()->SetLabelSize(16);
     hA3->GetYaxis()->SetLabelOffset(0.02);
@@ -144,17 +164,21 @@ int FindTracks(const string& filename, int theEvent, const string& treename = "a
         //theEvent++;
         cout << "Event " << theEvent << endl;
 
+        
         cout << "====================" << endl;
         cout << "Conversion of tree entry into pulses" << endl;
         vector<Pulse> pulses = reader.EventPulseConversion();
+        vector<Pulse> pulses2 = reader.EventPulseConversion();
         cout << "Found " << pulses.size() << " pulses" << endl;
         //if(pulses.size() == 0) continue;
 
         cout << "====================" << endl;
         cout << "Finding clusters with DBSCAN" << endl;
-        DBSCAN dbscan(3, 4);
-        int clusters = dbscan.Scan(pulses);
-        ShowClusters(pulses);
+        DBSCAN dbscanXY(3, 4, 0);
+        int clusters = dbscanXY.Scan(pulses);
+        DBSCAN dbscanYZ(8, 4, 1);
+        int clusters2 = dbscanYZ.Scan(pulses2);
+        ShowClusters(pulses, pulses2);
         cout << "Found " << clusters << " clusters" << endl;
         //if(clusters == 0) continue;
 
