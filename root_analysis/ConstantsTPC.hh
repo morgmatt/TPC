@@ -45,6 +45,8 @@ struct Pulse
     double integral;
     double baseline;
     int flag;
+    int clusterID = -1;
+    bool visited = false;
 };
 
 struct Hit
