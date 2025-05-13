@@ -4,7 +4,9 @@
 #include "WaveAnalyzer.hh"
 #include "HitFinder.hh"
 #include "TrackFinder.hh"
-void ShowHits(vector<Hit>& hits)
+#include "DBSCAN.hh"
+
+void ShowClusters(vector<Pulse>& pulses)
 {
 
     //Generate the histograms
@@ -22,13 +24,13 @@ void ShowHits(vector<Hit>& hits)
     hA3->SetDirectory(gROOT);
 
     //Loop over all hits
-    for(auto hit : hits){
-        int x = (int)hit.x;
-        int y = (int)hit.y;
-        hA->SetBinContent(x, y, hit.charge);
-        hT->SetBinContent(x, y, hit.time);
-        hA2->SetBinContent(x, (int)hit.time, hit.charge);
-        hA3->SetBinContent((int)hit.time, y, hit.charge);
+    for(auto pulse : pulses){
+        int x = pulse.xpad;
+        int y = pulse.ypad;
+        hA->SetBinContent(x, y, pulse.clusterID);
+        hT->SetBinContent(x, y, pulse.time);
+        hA2->SetBinContent(x, (int)pulse.time, pulse.clusterID);
+        hA3->SetBinContent((int)pulse.time, y, pulse.clusterID);
 
     }
     
@@ -93,9 +95,9 @@ int AnalyzeFile(const string& filename, const string& treename = "events")
         reader.getEvent(theEvent);
         auto& wf = reader.getWaveforms();
         analyzer.AnalyzeEvent(theEvent, wf, false);
-        //if(theEvent == 9) break;
         ++theEvent;
         if(theEvent % 1000 == 0) cout << "Analyzed event " << theEvent << endl;
+        //if(theEvent == 2000) break;
     }
     cout << "End of file reached: analyzed " << theEvent << " events" << endl;
     analyzer.WriteOutput();
@@ -149,28 +151,17 @@ int FindTracks(const string& filename, int theEvent, const string& treename = "a
         //if(pulses.size() == 0) continue;
 
         cout << "====================" << endl;
-        cout << "Finding hits along x axis" << endl;
-        HitFinder hitFinder(1, 1, 15);
-        vector<Hit> hits = hitFinder.FindHitsAlongX(pulses);
-        ShowHits(hits);
-        cout << "Found " << hits.size() << " hits" << endl;
-        //if(hits.size() == 0) continue;
+        cout << "Finding clusters with DBSCAN" << endl;
+        DBSCAN dbscan(10, 2);
+        int clusters = dbscan.Scan(pulses);
+        
+        ShowClusters(pulses);
+        cout << "Found " << clusters << " clusters" << endl;
+        //if(clusters == 0) continue;
 
         cout << "====================" << endl;
-        cout << "Finding tracks" << endl;
-        TrackFinder trackFinder(4, 2.5, 2.5, 5, 1);
-        vector<Track> tracks = trackFinder.SimpleLinearTrack(hits);
-
-        for(auto& track : tracks){
-            cout << "Track: " << endl;
-            cout << "Intercept: " << track.intercept << endl;
-            cout << "Slope: " << track.slope << endl;
-            cout << "Chi2: " << track.chi2 << endl;
-            cout << "Hits: " << track.hits.size() << endl;
-            for(auto& hit : track.hits){
-                cout << "\tHit: (" << hit.x << ", " << hit.y << ", " << hit.z << ")" << endl;
-            }
-        }
+        cout << "Analyzing clusters" << endl;
+        
         cout << "END of event " << theEvent << endl;
         cout << "====================" << endl;
         //if(theEvent == 1) break;

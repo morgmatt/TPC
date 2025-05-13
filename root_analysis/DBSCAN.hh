@@ -24,7 +24,7 @@ public:
     
     vector<int> findNeighbors(const vector<Pulse>& points, int idx);
     void expandCluster(vector<Pulse>& points, int idx, int clusterID);
-    void Scan(vector<Pulse>& points);
+    int Scan(vector<Pulse>& points);
 };
 
 vector<int> DBSCAN::findNeighbors(const vector<Pulse>& points, int idx) 
@@ -55,12 +55,12 @@ void DBSCAN::expandCluster(vector<Pulse>& points, int idx, int clusterID)
                 neighbors.insert(neighbors.end(), newNeighbors.begin(), newNeighbors.end());
         }
         if (points[nIdx].clusterID == -1 || points[nIdx].clusterID == -2) {
-            points[nIdx].clusterId = clusterID;
+            points[nIdx].clusterID = clusterID;
         }
     }
 }
 
-void DBSCAN::Scan(vector<Pulse>& points) 
+int DBSCAN::Scan(vector<Pulse>& points) 
 {
     int clusterID = 0;
     for (size_t i = 0; i < points.size(); ++i) {
@@ -68,10 +68,11 @@ void DBSCAN::Scan(vector<Pulse>& points)
         points[i].visited = true;
         auto neighbors = findNeighbors(points, i);
         if (neighbors.size() < _minPts) {
-            points[i].clusterId = -2; // noise
+            points[i].clusterID = -2; // noise
         } else {
             expandCluster(points, i, clusterID);
             clusterID++;
         }
     }
+    return clusterID;
 }
