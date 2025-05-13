@@ -867,15 +867,18 @@ int WriteEvent(int ev0, RootWriter& writer) {
    //bool check = false;
    int active_pads = 0;
    for(int k=0;k<n::pads;k++) {
+      int good_samples = 0;
       for(int l=0;l<n::samples;l++) {
          if(ADCvsTIME[k][l] != 0) {
-            check = true;
-            active_pads++;
-            break;
+            good_samples++;
+            if(good_samples > 4){
+               active_pads++;
+               break;
+            }
          }
       }
    }
-   writer.AddEvent(ev0, ADCvsTIME);
+   if(active_pads > 3) writer.AddEvent(ev0, ADCvsTIME);
    cout << "Active pads -> " << active_pads << endl;
    
    return ret;

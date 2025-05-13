@@ -1,4 +1,5 @@
 /// A set of functions to help the visualization of an event
+#include "ConstantsTPC.hh"
 #include "DataReader.hh"
 #include "GlobalFunctions.hh"
 
@@ -121,7 +122,7 @@ void ShowPlots(const string& inputFile, int theEvent = 0)
 {
 
     //Get the amplitudes and time max for the desired event
-    DataReader reader(inputFile, "events");
+    DataReader reader(inputFile, "analyzed");
     if(!reader.getEvent(theEvent)) {
         cerr << FAIL << "Event not found! (press a key...)" << ENDC << endl;
         cin.get();
@@ -205,3 +206,82 @@ void ShowPlots(const string& inputFile, int theEvent = 0)
 
 }
 
+void ShowHits2(vector<Hit>& hits)
+{
+
+    //Generate the histograms
+    TH2D* hA = new TH2D("hA_XY", "Max_Amplitude_XY", NPAD_X, 0, NPAD_X, NPAD_Y, 0, NPAD_Y);
+    TH2D* hT = new TH2D("hT_XY", "Max_Time_XY", NPAD_X, 0, NPAD_X, NPAD_Y, 0, NPAD_Y);
+    TH2D* hA2 = new TH2D("hA_XZ", "Max_Amplitude_XZ", NPAD_X, 0, NPAD_X, SAMPLES, 0, SAMPLES);
+    TH2D* hA3 = new TH2D("hA_YZ", "Max_Amplitude_YZ", SAMPLES, 0, SAMPLES, NPAD_Y, 0, NPAD_Y); 
+    hA->SetTitle("Max Amplitude - XY view");
+    hT->SetTitle("Max Time - XY view");
+    hA2->SetTitle("Max Amplitude - XZ view");
+    hA3->SetTitle("Max Amplitude - YZ view");
+    hA->SetDirectory(gROOT);
+    hT->SetDirectory(gROOT);
+    hA2->SetDirectory(gROOT);
+    hA3->SetDirectory(gROOT);
+
+    //Loop over all hits
+    for(auto hit : hits){
+        int x = (int)hit.x;
+        int y = (int)hit.y;
+        hA->SetBinContent(x, y, hit.charge);
+        hT->SetBinContent(x, y, hit.time);
+        hA2->SetBinContent(x, (int)hit.time, hit.charge);
+        hA3->SetBinContent((int)hit.time, y, hit.charge);
+
+    }
+    
+
+    //Setting up the canvas
+    gStyle->SetOptStat(0);
+    auto C2 = (TCanvas*) gROOT->FindObject("C2");
+    if (C2) delete C2;
+    C2 = new TCanvas("C2", "canvas", 1200, 700);
+    C2->SetFillStyle(4000);
+    C2->Divide(2, 2);
+
+    //Draw the histograms
+    C2->cd(1);
+    hA->GetYaxis()->SetLabelFont(43);
+    hA->GetYaxis()->SetLabelSize(16);
+    hA->GetYaxis()->SetLabelOffset(0.02);
+    hA->GetXaxis()->SetLabelFont(43);
+    hA->GetXaxis()->SetLabelSize(16);
+    hA->GetXaxis()->SetLabelOffset(0.02);
+    hA->Draw("COLZ");
+
+    C2->cd(2);
+    hT->GetYaxis()->SetLabelFont(43);
+    hT->GetYaxis()->SetLabelSize(16);
+    hT->GetYaxis()->SetLabelOffset(0.02);
+    hT->GetXaxis()->SetLabelFont(43);
+    hT->GetXaxis()->SetLabelSize(16);
+    hT->GetXaxis()->SetLabelOffset(0.02);
+    hT->Draw("COLZ");
+
+    C2->cd(3);
+    hA2->GetYaxis()->SetLabelFont(43);
+    hA2->GetYaxis()->SetLabelSize(16);
+    hA2->GetYaxis()->SetLabelOffset(0.02);
+    hA2->GetXaxis()->SetLabelFont(43);
+    hA2->GetXaxis()->SetLabelSize(16);
+    hA2->GetXaxis()->SetLabelOffset(0.02);
+    hA2->Draw("COLZ");
+
+    C2->cd(4);
+    hA3->GetYaxis()->SetLabelFont(43);
+    hA3->GetYaxis()->SetLabelSize(16);
+    hA3->GetYaxis()->SetLabelOffset(0.02);
+    hA3->GetXaxis()->SetLabelFont(43);
+    hA3->GetXaxis()->SetLabelSize(16);
+    hA3->GetXaxis()->SetLabelOffset(0.02);
+    hA3->Draw("COLZ");
+
+    
+    C2->Update();
+    C2->Draw();
+
+}

@@ -2,6 +2,7 @@
 #define DATA_READER
 
 #include "GlobalFunctions.hh"
+#include "ConstantsTPC.hh"
 
 #include <TFile.h>
 #include <TTree.h>
@@ -95,7 +96,7 @@ DataReader::DataReader(const string& filename, const string& treename)
     }
 
     _nEntries = _tree->GetEntries();
-
+    cout << "Opened tree [" << treename << "] in file [" << filename << "] with " << _nEntries << " entries" << endl;
 }
 
 DataReader::~DataReader()
@@ -190,18 +191,19 @@ vector<Pulse> DataReader::EventPulseConversion()
     vector<Pulse> pulses;
     if(_format != TreeFormat::Analyzed){
         cerr << FAIL2 << "This tree does not have the right structure for pulse conversion" << ENDC << endl;
-        return nullptr;
+        return pulses;
     }
     pulses.reserve(PADS);
     for(int k = 0; k < PADS; k++){
-        if(_padStatus[k] != 0){
+        if(_padStatus[k] != 0 && _padStatus[k] != 4){
             Pulse pulse;
             pulse.xpad = XFrompad(k);
             pulse.ypad = YFrompad(k);
             pulse.time = _maxT[k];
             pulse.amplitude = _maxA[k];
             pulse.integral = _integrals[k];
-            pulse.flag = _flags[k] * 10 + _padStatus[k];;
+            pulse.baseline = _baseline[k][0] + _baseline[k][1] * pulse.time;
+            pulse.flag = _flags[k] * 10 + _padStatus[k];
             pulses.push_back(pulse);
         }
     }

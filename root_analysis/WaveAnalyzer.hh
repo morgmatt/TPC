@@ -1,6 +1,7 @@
 #ifndef TPC_ANALYSIS
 #define TPC_ANALYSIS
 
+#include "ConstantsTPC.hh"
 #include "GlobalFunctions.hh"
 
 #include <algorithm>
@@ -10,7 +11,54 @@
 
 using namespace std;
 
-class TPCAnalysis
+// ------------------------------------------------------------------------------------ //
+//Fill vector for peak fitting of a waveform
+void FillFitVector(bool sat, vector<double>& amp, vector<double>& time, vector<double>& fit_amp, vector<double>& fit_time)
+{
+    //find the maximum amplitude and time
+    auto max = max_element(amp.begin(), amp.end());
+    double max_value = *max;
+    auto max_index = distance(amp.begin(), max);
+    double max_time = time[max_index];
+
+    if(sat){
+        //find the saturated region
+        int start = max_index;
+        int end = max_index;
+        while(start - 1 >= 0 && abs(amp[start] - max_value) <= 1){
+            start--;
+        }
+        while(end + 1 < amp.size() && abs(amp[end] - max_value) <= 1){
+            end++;
+        }
+        //fill the fit vectors
+        for(int i = start - 10; i < start; ++i){
+            if(i<0 || i>= amp.size()) continue;
+            fit_amp.push_back(amp[i]);
+            fit_time.push_back(time[i]);
+        }
+        for(int i = end + 1; i <= end + 10; ++i){
+            if(i<0 || i>= amp.size()) continue;
+            fit_amp.push_back(amp[i]);
+            fit_time.push_back(time[i]);
+        }
+
+    } 
+    else{
+        //fill the fit vectors
+        for(int i = max_index - 10; i < max_index + 10; i++){
+            if(i<0 || i>=amp.size()) continue;
+            fit_amp.push_back(amp[i]);
+            fit_time.push_back(time[i]);
+        }
+    }
+
+
+}
+
+// ------------------------------------------------------------------------------------ //
+// CLASS FOR WAVEFORM ANALYSIS
+class WaveAnalyzer
 {
 private:
     TFile* _file;
@@ -26,24 +74,24 @@ private:
     void ResetOutput();
 
 public:
-    TPCAnalysis(const string& filename);
-    ~TPCAnalysis();
+    WaveAnalyzer(const string& filename);
+    ~WaveAnalyzer();
 
     void IdentifyPadStatus(const double waveforms[PADS][SAMPLES]);
-    void AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES]);
+    void AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES], bool fit = false);
     void WriteOutput();
 };
 
-TPCAnalysis::TPCAnalysis(const string& filename)
+WaveAnalyzer::WaveAnalyzer(const string& filename)
 {
-    _file = new TFile(filename.c_str(), "WRITE");
+    _file = new TFile(filename.c_str(), "RECREATE");
     if(!_file){
         cerr << FAIL << "File not found [" << filename << "] (press a key...)" << ENDC << endl;
         cin.get();
         return;
     }
-    _tree = (TTree*)_file->Get("analyzed");
-    if(_tree) delete _tree;
+    //_tree = (TTree*)_file->Get("analyzed");
+    //if(_tree) delete _tree;
     _tree = new TTree("analyzed", "Analyzed_Events");
     if(!_tree){
         cerr << FAIL2 << "Problem in creation of TTree (press a key...)" << ENDC << endl;
@@ -58,15 +106,17 @@ TPCAnalysis::TPCAnalysis(const string& filename)
     _tree->Branch("maxA", &_maxAmplitudes, Form("maxA[%d]/D", PADS));
     _tree->Branch("maxT", &_maxTimes, Form("maxT[%d]/D", PADS));
     _tree->Branch("integral", &_integrals, Form("integrals[%d]/D", PADS));
+    
+    cout << "Created tree [" << _tree->GetName() << "] in file [" << filename << "]" << endl;
 }
 
-TPCAnalysis::~TPCAnalysis()
+WaveAnalyzer::~WaveAnalyzer()
 {
     _file->Close();
     delete _file;
 }
 
-void TPCAnalysis::ResetOutput()
+void WaveAnalyzer::ResetOutput()
 {
     _evID = 0;
     for (int k = 0; k < PADS; k++){
@@ -81,14 +131,14 @@ void TPCAnalysis::ResetOutput()
     }
 }
 
-void TPCAnalysis::WriteOutput()
+void WaveAnalyzer::WriteOutput()
 {
     _file->cd();
     _tree->Write("",TObject::kOverwrite);
 
 }
 
-void TPCAnalysis::IdentifyPadStatus(const double waveforms[PADS][SAMPLES])
+void WaveAnalyzer::IdentifyPadStatus(const double waveforms[PADS][SAMPLES])
 {
     int margin_max_position = 3;
     double threshold_amplitude = 20;
@@ -146,7 +196,7 @@ void TPCAnalysis::IdentifyPadStatus(const double waveforms[PADS][SAMPLES])
 
 
 
-void TPCAnalysis::AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES])
+void WaveAnalyzer::AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES], bool fit = false)
 {
     ResetOutput();
     IdentifyPadStatus(waveforms);
@@ -204,6 +254,8 @@ void TPCAnalysis::AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES])
             integral += 1/2 * dt * (amp_s + amp_s_1);
         }
         _integrals[k] = integral;
+        if(!fit) continue; //skip the fit if not needed
+
 
         //IN CASE OF GOOD SIGNAL, FIT THE WAVEFORM
         if(_padStatus[k] == 4) continue; //pad is noisy, we skip the fit directly
@@ -214,7 +266,7 @@ void TPCAnalysis::AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES])
         f_bigaus->SetParLimits(1, time_max-5, time_max+5);
         f_bigaus->SetParLimits(2, 0.1, 100);
         f_bigaus->SetParLimits(3, 0.1, 100);
-        TFitResultPtr res = g->Fit(f_bigaus, "RS");
+        TFitResultPtr res = g->Fit(f_bigaus, "QRS");
         
         //check if fit was successful
         if(res && res->IsValid()){
@@ -248,7 +300,9 @@ void TPCAnalysis::AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES])
         
     }
     _tree->Fill();
-
+    delete f_bigaus;
+    delete f_bckg;
+    
 }
 
 
