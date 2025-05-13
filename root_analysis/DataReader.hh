@@ -193,7 +193,7 @@ vector<Pulse> DataReader::EventPulseConversion()
         cerr << FAIL2 << "This tree does not have the right structure for pulse conversion" << ENDC << endl;
         return pulses;
     }
-    pulses.reserve(PADS);
+    //pulses.reserve(PADS);
     for(int k = 0; k < PADS; k++){
         if(_padStatus[k] != 0 && _padStatus[k] != 4){
             Pulse pulse;
@@ -204,6 +204,8 @@ vector<Pulse> DataReader::EventPulseConversion()
             pulse.integral = _integrals[k];
             pulse.baseline = _baseline[k][0] + _baseline[k][1] * pulse.time;
             pulse.flag = _flags[k] * 10 + _padStatus[k];
+            pulse.clusterID = -1;
+            pulse.visited = false;
             pulses.push_back(pulse);
         }
     }

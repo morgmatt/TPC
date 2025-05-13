@@ -27,10 +27,10 @@ void ShowClusters(vector<Pulse>& pulses)
     for(auto pulse : pulses){
         int x = pulse.xpad;
         int y = pulse.ypad;
-        hA->SetBinContent(x, y, pulse.clusterID);
+        hA->SetBinContent(x, y, pulse.clusterID*100);
         hT->SetBinContent(x, y, pulse.time);
-        hA2->SetBinContent(x, (int)pulse.time, pulse.clusterID);
-        hA3->SetBinContent((int)pulse.time, y, pulse.clusterID);
+        hA2->SetBinContent(x, (int)pulse.time, pulse.clusterID*100);
+        hA3->SetBinContent((int)pulse.time, y, pulse.clusterID*100);
 
     }
     
@@ -152,9 +152,8 @@ int FindTracks(const string& filename, int theEvent, const string& treename = "a
 
         cout << "====================" << endl;
         cout << "Finding clusters with DBSCAN" << endl;
-        DBSCAN dbscan(10, 2);
+        DBSCAN dbscan(3, 4);
         int clusters = dbscan.Scan(pulses);
-        
         ShowClusters(pulses);
         cout << "Found " << clusters << " clusters" << endl;
         //if(clusters == 0) continue;

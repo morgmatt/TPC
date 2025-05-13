@@ -13,13 +13,22 @@ class DBSCAN
 private:
     double _eps;
     int _minPts;
+    int _planeID; // 0 = XY, 1 = YZ
     double distanceXY(const Pulse& a, const Pulse& b) const
     {
-        return sqrt((a.xpad - b.xpad)*(a.xpad - b.xpad) + (a.ypad - b.ypad)*(a.ypad - b.ypad));
+        double dx = (double)a.xpad - (double)b.xpad;
+        double dy = (double)a.ypad - (double)b.ypad;
+        return sqrt(dx * dx + dy * dy);
+    }
+    double distanceYZ(const Pulse& a, const Pulse& b) const
+    {
+        double dz = (double)a.time - (double)b.time;
+        double dy = (double)a.ypad - (double)b.ypad;
+        return sqrt(dz * dz + dy * dy);
     }
 
 public:
-    DBSCAN(double eps, int minPts) : _eps(eps), _minPts(minPts) {}
+    DBSCAN(double eps, int minPts, int planeID) : _eps(eps), _minPts(minPts), _planeID(planeID) {}
     ~DBSCAN() {}
     
     vector<int> findNeighbors(const vector<Pulse>& points, int idx);
@@ -31,8 +40,13 @@ vector<int> DBSCAN::findNeighbors(const vector<Pulse>& points, int idx)
 {
     std::vector<int> neighbors;
     for (size_t i = 0; i < points.size(); ++i) {
-        if (distanceXY(points[idx], points[i]) <= _eps)
-            neighbors.push_back(i);
+        if (_planeID == 0) {
+            if (distanceXY(points[idx], points[i]) <= _eps)
+                neighbors.push_back(i);
+        } else if (_planeID == 1) {
+            if (distanceYZ(points[idx], points[i]) <= _eps)
+                neighbors.push_back(i);
+        }
     }
     return neighbors;
 }
@@ -54,7 +68,7 @@ void DBSCAN::expandCluster(vector<Pulse>& points, int idx, int clusterID)
             if (newNeighbors.size() >= _minPts)
                 neighbors.insert(neighbors.end(), newNeighbors.begin(), newNeighbors.end());
         }
-        if (points[nIdx].clusterID == -1 || points[nIdx].clusterID == -2) {
+        if (points[nIdx].clusterID == -1 || points[nIdx].clusterID == -2 || points[nIdx].clusterID == 0) {
             points[nIdx].clusterID = clusterID;
         }
     }
@@ -62,7 +76,7 @@ void DBSCAN::expandCluster(vector<Pulse>& points, int idx, int clusterID)
 
 int DBSCAN::Scan(vector<Pulse>& points) 
 {
-    int clusterID = 0;
+    int clusterID = 1;
     for (size_t i = 0; i < points.size(); ++i) {
         if (points[i].visited) continue;
         points[i].visited = true;
@@ -74,5 +88,5 @@ int DBSCAN::Scan(vector<Pulse>& points)
             clusterID++;
         }
     }
-    return clusterID;
+    return clusterID - 1;
 }
