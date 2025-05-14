@@ -1,3 +1,5 @@
+#ifndef DBSCAN_HH
+#define DBSCAN_HH
 
 #include "ConstantsTPC.hh"
 #include "GlobalFunctions.hh"
@@ -13,7 +15,7 @@ class DBSCAN
 private:
     double _eps;
     int _minPts;
-    int _planeID; // 0 = XY, 1 = YZ
+    int _planeID; // 0 = XY, 1 = YZ, 2 = XZ
     double distanceXY(const Pulse& a, const Pulse& b) const
     {
         double dx = (double)a.xpad - (double)b.xpad;
@@ -26,27 +28,51 @@ private:
         double dy = (double)a.ypad - (double)b.ypad;
         return sqrt(dz * dz + dy * dy);
     }
+    double distanceXZ(const Pulse& a, const Pulse& b) const
+    {
+        double dx = (double)a.xpad - (double)b.xpad;
+        double dz = (double)a.time - (double)b.time;
+        return sqrt(dx * dx + dz * dz);
+    }
 
 public:
     DBSCAN(double eps, int minPts, int planeID) : _eps(eps), _minPts(minPts), _planeID(planeID) {}
     ~DBSCAN() {}
     
+    void changeParameters(double newEps, int newMinPts, int newPlane);
     vector<int> findNeighbors(const vector<Pulse>& points, int idx);
     void expandCluster(vector<Pulse>& points, int idx, int clusterID);
     int Scan(vector<Pulse>& points);
 };
 
+void DBSCAN::changeParameters(double newEps, int newMinPts, int newPlane)
+{
+    _eps = newEps;
+    _minPts = newMinPts;
+    _planeID = newPlane;
+}
+
+
 vector<int> DBSCAN::findNeighbors(const vector<Pulse>& points, int idx) 
 {
     std::vector<int> neighbors;
     for (size_t i = 0; i < points.size(); ++i) {
-        if (_planeID == 0) {
-            if (distanceXY(points[idx], points[i]) <= _eps)
-                neighbors.push_back(i);
-        } else if (_planeID == 1) {
-            if (distanceYZ(points[idx], points[i]) <= _eps)
-                neighbors.push_back(i);
-        }
+        switch (_planeID) {
+            case 0: // XY
+                if (distanceXY(points[idx], points[i]) <= _eps)
+                    neighbors.push_back(i);
+                break;
+            case 1: // YZ
+                if (distanceYZ(points[idx], points[i]) <= _eps)
+                    neighbors.push_back(i);
+                break;
+            case 2: // XZ
+                if (distanceXZ(points[idx], points[i]) <= _eps)
+                    neighbors.push_back(i);
+                break;
+            default: 
+                throw invalid_argument("Invalid planeID");
+        } 
     }
     return neighbors;
 }
@@ -90,3 +116,6 @@ int DBSCAN::Scan(vector<Pulse>& points)
     }
     return clusterID - 1;
 }
+
+
+#endif // DBSCAN_HH

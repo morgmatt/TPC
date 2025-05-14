@@ -2,9 +2,9 @@
 #include "GlobalFunctions.hh"
 #include "DataReader.hh"
 #include "WaveAnalyzer.hh"
-#include "HitFinder.hh"
-#include "TrackFinder.hh"
+
 #include "DBSCAN.hh"
+#include "RANSAC.hh"
 
 void ShowClusters(vector<Pulse>& pulsesXY, vector<Pulse>& pulsesYZ)
 {
@@ -155,31 +155,102 @@ int DriftVelocity(const string& filename, const string& treename = "analyzed")
 }
 
 
-int FindTracks(const string& filename, int theEvent, const string& treename = "analyzed")
+int FindClusters(const string& filename, int theEvent, const string& treename = "analyzed")
 {
     DataReader reader(filename, treename);
     //int theEvent = 0;
     //while(reader.nextEvent()){
         reader.getEvent(theEvent);
         //theEvent++;
-        cout << "Event " << theEvent << endl;
+        cout << "Analyzing Event " << theEvent << endl;
 
-        
-        cout << "====================" << endl;
+        // 1. Convert the event into a set of Pulses for the analysis
+        cout << "====================================================================" << endl;
         cout << "Conversion of tree entry into pulses" << endl;
         vector<Pulse> pulses = reader.EventPulseConversion();
-        vector<Pulse> pulses2 = reader.EventPulseConversion();
+        vector<Pulse> pulsesCopy = pulses;
         cout << "Found " << pulses.size() << " pulses" << endl;
         //if(pulses.size() == 0) continue;
 
-        cout << "====================" << endl;
+
+        // 2. DBSCAN on two planes to first divide into clusters 
+        cout << "====================================================================" << endl;
         cout << "Finding clusters with DBSCAN" << endl;
-        DBSCAN dbscanXY(3, 4, 0);
-        int clusters = dbscanXY.Scan(pulses);
-        DBSCAN dbscanYZ(8, 4, 1);
-        int clusters2 = dbscanYZ.Scan(pulses2);
-        ShowClusters(pulses, pulses2);
-        cout << "Found " << clusters << " clusters" << endl;
+        // DBScan on XY plane
+        DBSCAN dbscan(3, 4, 0);
+        int clusters = dbscan.Scan(pulses);
+        cout << "Found " << clusters << " clusters with XY scan" << endl;
+
+        // DBScan on YZ plane --> Scan on pulsesCopy
+        dbscan.changeParameters(8, 4, 1);
+        int clusters2 = dbscan.Scan(pulsesCopy);
+        
+        cout << "Found " << clusters2 << " clusters with YZ scan" << endl;
+        cout << "====================" << endl;
+
+        // 3. Separate the alpha particles exploiting their uncorrelation in time
+        cout << "Separating pulses relative to alpha particle" << endl;
+        set<int> alphaClusters;
+        map<int, set<int>> xy_to_yz;
+
+        for (size_t i = 0; i < pulses.size(); ++i) {
+            int id_xy = pulses[i].clusterID;
+            int id_yz = pulsesCopy[i].clusterID;
+            if (id_xy < 0 || id_yz < 0) continue;   // ignore noise (a.k.a pad with clID equal to -2)
+            xy_to_yz[id_xy].insert(id_yz);          // cluster in xy --> set of yz cluster indices
+        }
+
+        for (const auto& [id_xy, yz_clusters] : xy_to_yz) {
+            if (yz_clusters.size() > 1 || yz_clusters.count(-1)) {
+                // if a XY cluster gets dismembered in YZ, it is non correlated in time --> alpha particle
+                alphaClusters.insert(id_xy);
+            }
+        }
+
+        // 4. Mark alphas as clusterID = -1
+        for (auto& p : pulses) {
+            if (alphaClusters.count(p.clusterID)) {
+                p.clusterID = -1;
+            }
+        }
+
+        // 5. Extract Muon related Pulses to apply RANSAC and find multiple tracks
+        RANSAC ransac(5, 500, 5);
+        vector<Pulse> muonPulses;
+        vector<int> indexMap; // map for the muon Pulses: muonPulses[i] → pulses[indexMap[i]]
+
+        for(int cl = 1; cl < clusters; ++cl){
+            muonPulses.clear();
+            indexMap.clear();
+            for (size_t i = 0; i < pulses.size(); ++i){
+                if (pulses[i].clusterID == cl) {
+                    indexMap.push_back(i);
+                    muonPulses.push_back(pulses[i]);
+                }
+            }
+            int subtracks = ransac.MultipleTrackSearch(muonPulses);
+
+            // 6. Assign new clusterID for every track
+            int currentID = 1; // start from 10 to avoid conflicts
+            for (int k = 0; k < subtracks; ++k){
+                for (size_t i = 0; i < muonPulses.size(); ++i){
+                    if(muonPulses[i].clusterID == k){
+                        int originalIndex = indexMap[i];
+                        pulses[originalIndex].clusterID = currentID*10 + cl;
+                    }   
+                }
+                ++currentID;
+            }
+        }
+        
+        // now pulses[].clusterID should have:
+        // -2 = noise
+        // -1 = alphas
+        // cl = 10*A + B where B is main cluster from dbscan, A subtrack from ransac
+        
+        ShowClusters(pulses, pulsesCopy);
+
+        
         //if(clusters == 0) continue;
 
         cout << "====================" << endl;
@@ -189,7 +260,7 @@ int FindTracks(const string& filename, int theEvent, const string& treename = "a
         cout << "====================" << endl;
         //if(theEvent == 1) break;
     //}
-    
+        
     
 
     return 0;
