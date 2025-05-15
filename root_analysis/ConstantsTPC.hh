@@ -49,24 +49,6 @@ struct Pulse
     bool visited = false;
 };
 
-struct Hit
-{
-    double x;
-    double y;
-    double z;
-    double time;
-    double charge;
-    int clusterID;
-};
-
-struct Track
-{
-    vector<Hit> hits;
-    double intercept;
-    double slope;
-    double chi2;
-};
-
 // ------------------------------------------------------------------------------------ //
 //USEFUL FUNCTIONS FOR PAD NUMBERS AND ARRAY CONVERSION
 int padNum(int i, int j)

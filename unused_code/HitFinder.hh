@@ -6,6 +6,25 @@
 
 using namespace std;
 
+struct Hit
+{
+    double x;
+    double y;
+    double z;
+    double time;
+    double charge;
+    int clusterID;
+};
+
+struct Track
+{
+    vector<Hit> hits;
+    double intercept;
+    double slope;
+    double chi2;
+};
+
+
 int maxChargeElement(vector<Pulse>& pulses)
 {
     double maxCharge = 0;

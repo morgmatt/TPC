@@ -11,9 +11,9 @@ void ShowClusters(vector<Pulse>& pulsesXY, vector<Pulse>& pulsesYZ)
 
     //Generate the histograms
     TH2D* hA = new TH2D("hA_XY", "Max_Amplitude_XY", NPAD_X, 0, NPAD_X, NPAD_Y, 0, NPAD_Y);
-    TH2D* hA2 = new TH2D("hA_XY", "Max_Amplitude_XY", NPAD_X, 0, NPAD_X, NPAD_Y, 0, NPAD_Y);
+    TH2D* hA2 = new TH2D("hA_XY2", "Max_Amplitude_XY", NPAD_X, 0, NPAD_X, NPAD_Y, 0, NPAD_Y);
     TH2D* hA3 = new TH2D("hA_YZ", "Max_Amplitude_YZ", SAMPLES, 0, SAMPLES, NPAD_Y, 0, NPAD_Y);
-    TH2D* hA4 = new TH2D("hA_YZ", "Max_Amplitude_YZ", SAMPLES, 0, SAMPLES, NPAD_Y, 0, NPAD_Y); 
+    TH2D* hA4 = new TH2D("hA_YZ2", "Max_Amplitude_YZ", SAMPLES, 0, SAMPLES, NPAD_Y, 0, NPAD_Y); 
     hA->SetTitle("ClusterID - XY scan - XY view");
     hA2->SetTitle("ClusterID - YZ scan - XY view");
     hA3->SetTitle("ClusterID - XY scan - YZ view");
@@ -116,10 +116,10 @@ int AnalyzeFile(const string& filename, const string& treename = "events")
         auto& wf = reader.getWaveforms();
         analyzer.AnalyzeEvent(theEvent, wf, false);
         ++theEvent;
-        if(theEvent % 1000 == 0) cout << "Analyzed event " << theEvent << endl;
+        if(theEvent % 1000 == 0) cout << OKBLUE << "Analyzed event " << theEvent << ENDC << endl;
         //if(theEvent == 2000) break;
     }
-    cout << "End of file reached: analyzed " << theEvent << " events" << endl;
+    cout << OKGREEN << "End of file reached: analyzed " << theEvent << " events" << ENDC << endl;
     analyzer.WriteOutput();
     return 0;
 }
@@ -162,59 +162,110 @@ int FindClusters(const string& filename, int theEvent, const string& treename = 
     //while(reader.nextEvent()){
         reader.getEvent(theEvent);
         //theEvent++;
-        cout << "Analyzing Event " << theEvent << endl;
-
+        cout << HEADER << "====================================================================" << ENDC << endl;
+        cout << HEADER << "Analyzing Event " << theEvent << ENDC << endl;
+        cout << HEADER << "====================================================================" << ENDC << endl;
         // 1. Convert the event into a set of Pulses for the analysis
-        cout << "====================================================================" << endl;
-        cout << "Conversion of tree entry into pulses" << endl;
+        
+        cout << OKBLUE <<  "Conversion of tree entry into pulses" << ENDC << endl;
         vector<Pulse> pulses = reader.EventPulseConversion();
         vector<Pulse> pulsesCopy = pulses;
-        cout << "Found " << pulses.size() << " pulses" << endl;
+        cout << OKBLUE << " > Found " << pulses.size() << " pulses" << ENDC << endl;
+        cout << HEADER << "====================================================================" << ENDC << endl;
+
+
         //if(pulses.size() == 0) continue;
 
-
         // 2. DBSCAN on two planes to first divide into clusters 
-        cout << "====================================================================" << endl;
-        cout << "Finding clusters with DBSCAN" << endl;
+        cout << OKCYAN << "Finding clusters with DBSCAN" << ENDC << endl;
         // DBScan on XY plane
         DBSCAN dbscan(3, 4, 0);
         int clusters = dbscan.Scan(pulses);
-        cout << "Found " << clusters << " clusters with XY scan" << endl;
+        cout << OKCYAN << " > Found " << clusters << " clusters with XY scan" << ENDC << endl;
 
         // DBScan on YZ plane --> Scan on pulsesCopy
-        dbscan.changeParameters(8, 4, 1);
+        dbscan.changeParameters(6, 4, 1);
         int clusters2 = dbscan.Scan(pulsesCopy);
         
-        cout << "Found " << clusters2 << " clusters with YZ scan" << endl;
-        cout << "====================" << endl;
+        cout << OKCYAN << " > Found " << clusters2 << " clusters with YZ scan" << ENDC << endl;
+        cout << HEADER << "====================================================================" << ENDC << endl;
 
         // 3. Separate the alpha particles exploiting their uncorrelation in time
-        cout << "Separating pulses relative to alpha particle" << endl;
-        set<int> alphaClusters;
-        map<int, set<int>> xy_to_yz;
+        cout << OKBLUE "Separating pulses relative to alpha particle using DBSCAN on yz" << ENDC << endl;
+        set<int> alphaClusters;      // set of indices of pulses which refer to alpha particle
+        map<int, set<int>> xy_to_yz; // map xy cluster --> set of yz cluster indices
 
         for (size_t i = 0; i < pulses.size(); ++i) {
             int id_xy = pulses[i].clusterID;
             int id_yz = pulsesCopy[i].clusterID;
-            if (id_xy < 0 || id_yz < 0) continue;   // ignore noise (a.k.a pad with clID equal to -2)
+            if (id_xy < 0) continue;   // ignore noise (a.k.a pad with clID equal to -2)
             xy_to_yz[id_xy].insert(id_yz);          // cluster in xy --> set of yz cluster indices
         }
 
+        /* // Simple mechanism to distinguish alphas
         for (const auto& [id_xy, yz_clusters] : xy_to_yz) {
-            if (yz_clusters.size() > 1 || yz_clusters.count(-1)) {
+            if (yz_clusters.size() > 1) {
                 // if a XY cluster gets dismembered in YZ, it is non correlated in time --> alpha particle
                 alphaClusters.insert(id_xy);
             }
         }
+        */
 
+        // Mechanism to separate possible tracks that pass through alpha signals
+        int alphaPads = 0;
+        for (const auto& [id_xy, yz_clusters] : xy_to_yz) { //go analyze each xy cluster
+            // if a xy_clust gets dismembered into multiple yz_clust, it is non correlated in time --> alpha particle present
+            if (yz_clusters.size() > 1) {   
+                
+                // For each xy_clust, map the indices of pulses which belong to each yz_clust
+                map<int, vector<int>> yz_to_indices;
+                for (size_t i = 0; i < pulses.size(); ++i) {
+                    if (pulses[i].clusterID == id_xy) {
+                        int id_yz = pulsesCopy[i].clusterID;
+                        yz_to_indices[id_yz].push_back(i);
+                    }
+                }
+
+                // Check if a yz_clust has more than 25 pts
+                bool hasValidGroup = false;
+                int subMaxSize = 0;
+                for (const auto& [id_yz, indices] : yz_to_indices) {
+                    if (id_yz < 0) continue; // ignore noise
+                    if (indices.size() >= 25 && indices.size() > subMaxSize) {
+                        hasValidGroup = true;
+                        subMaxSize = indices.size() - 1;
+                    }
+                }
+
+                if (!hasValidGroup) {
+                    alphaClusters.insert(id_xy); // the entire xy_cluster is an alpha (possibly)
+                } else {
+                    // Valid subgroup present: take the one with most points and mark other points as alpha particle
+                    for (const auto& [id_yz, indices] : yz_to_indices) {
+                        if (id_yz < 0 || indices.size() < subMaxSize) {
+                            for (int idx : indices) {
+                                pulses[idx].clusterID = -1; // alpha particle mark
+                                alphaPads++;
+                            }
+                        }
+                    }
+                }
+            }   
+        }
+        
         // 4. Mark alphas as clusterID = -1
         for (auto& p : pulses) {
             if (alphaClusters.count(p.clusterID)) {
                 p.clusterID = -1;
+                alphaPads++;
             }
         }
 
+        cout << OKBLUE << " > Found " << alphaPads << " pads possibly related to alpha event" << ENDC << endl;
+        cout << HEADER << "====================================================================" << ENDC << endl;
+
         // 5. Extract Muon related Pulses to apply RANSAC and find multiple tracks
+        cout << OKCYAN << "Dividing multiple muon tracks with RANSAC" << ENDC << endl;
         RANSAC ransac(5, 500, 5);
         vector<Pulse> muonPulses;
         vector<int> indexMap; // map for the muon Pulses: muonPulses[i] → pulses[indexMap[i]]
@@ -228,7 +279,10 @@ int FindClusters(const string& filename, int theEvent, const string& treename = 
                     muonPulses.push_back(pulses[i]);
                 }
             }
+
             int subtracks = ransac.MultipleTrackSearch(muonPulses);
+
+            cout << OKCYAN << " > Found " << subtracks << " subTracks for cluster #" << cl << ENDC << endl;
 
             // 6. Assign new clusterID for every track
             int currentID = 1; // start from 10 to avoid conflicts
@@ -236,29 +290,24 @@ int FindClusters(const string& filename, int theEvent, const string& treename = 
                 for (size_t i = 0; i < muonPulses.size(); ++i){
                     if(muonPulses[i].clusterID == k){
                         int originalIndex = indexMap[i];
-                        pulses[originalIndex].clusterID = currentID*10 + cl;
+                        pulses[originalIndex].clusterID = 10 * cl + currentID;
                     }   
                 }
                 ++currentID;
             }
         }
         
+        cout << OKGREEN << "====================================================================" << ENDC << endl;
+        cout << OKGREEN << "END OF CLUSTER SEARCH FOR EVENT " << theEvent << endl;
+        cout << OKGREEN << "====================================================================" << ENDC << endl;
+        
         // now pulses[].clusterID should have:
         // -2 = noise
         // -1 = alphas
-        // cl = 10*A + B where B is main cluster from dbscan, A subtrack from ransac
+        // cl = 10*A + B where A is main cluster from dbscan, B subtrack from ransac
         
         ShowClusters(pulses, pulsesCopy);
 
-        
-        //if(clusters == 0) continue;
-
-        cout << "====================" << endl;
-        cout << "Analyzing clusters" << endl;
-        
-        cout << "END of event " << theEvent << endl;
-        cout << "====================" << endl;
-        //if(theEvent == 1) break;
     //}
         
     
