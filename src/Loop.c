@@ -327,6 +327,7 @@ void scan() {
       iEvent += 1;
       ret = WriteEvent(iEvent, writer);
       if (ret == 0) done = false;
+      //if (iEvent == 2001) done = false;
    }
    //Closing ROOT file
    writer.Close();
@@ -760,9 +761,9 @@ int WriteEvent(int ev0, RootWriter& writer) {
    
    int ret = 1; // default = return and go to next event
 
-   //int ev = ev0; 
-   int ev = ev0 + firstEv -1; // to handle files with subscript =! 0
-   cout << "Event ev = " << ev << endl;
+   int ev = ev0; 
+   //int ev = ev0 + firstEv -1; // to handle files with subscript =! 0
+   if(ev0 % 1000 == 0) cout << "Event ev = " << ev << endl;
  
    // decodeEvent
    unsigned short datum;
@@ -812,10 +813,10 @@ int WriteEvent(int ev0, RootWriter& writer) {
                if (evnum >= 0) {
                   // We already read this event
                   done=false;
-                  cout << "Event " << evnum << " already read, stop reading" << endl;
+                  if (ev0 % 1000 == 0) cout << "Event " << evnum << " finished" << endl;
                } else {
                   evnum = (int) dc.EventNumber;
-                  cout << "start of event num (evnum) " << evnum << " ev= " << ev0 << endl;
+                  if (ev0 % 1000 == 0) cout << "start of event num (evnum) " << evnum << " ev= " << ev0 << endl;
                }
             }
             else if (dc.ItemType==IT_ADC_SAMPLE) {
@@ -879,7 +880,7 @@ int WriteEvent(int ev0, RootWriter& writer) {
       }
    }
    if(active_pads > 3) writer.AddEvent(ev0, ADCvsTIME);
-   cout << "Active pads -> " << active_pads << endl;
+   if (ev0 % 1000 == 0) cout << "Active pads -> " << active_pads << endl;
    
    return ret;
 }
