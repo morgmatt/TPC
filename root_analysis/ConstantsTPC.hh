@@ -49,6 +49,15 @@ struct Pulse
     bool visited = false;
 };
 
+enum class EventType {
+    NoiseOnly = 0,
+    AlphaOnly = 1,
+    TrackSimple = 2,
+    TrackMultiple = 3,
+    AlphaPlusTrack = 4,
+    AlphaPlusMultipleTrack = 5
+};
+
 // ------------------------------------------------------------------------------------ //
 //USEFUL FUNCTIONS FOR PAD NUMBERS AND ARRAY CONVERSION
 int padNum(int i, int j)
@@ -85,7 +94,17 @@ double TimeFromSample(double sample)
 {
     return(sample * SAMPLING_TIME);
 }
-
+string EvTypeToString(EventType type) {
+    switch (type) {
+        case EventType::NoiseOnly:                  return "NoiseOnly";
+        case EventType::AlphaOnly:                  return "AlphaOnly";
+        case EventType::TrackSimple:                return "TrackSingle";
+        case EventType::TrackMultiple:              return "TrackMultiple";
+        case EventType::AlphaPlusTrack:             return "AlphaPlusTrack";
+        case EventType::AlphaPlusMultipleTrack:     return "AlphaPlusMultipleTrack";
+        default:                                    return "Unknown";
+    }
+}
 
 // ------------------------------------------------------------------------------------ //
 //FUNCTIONS FOR ROOT FITTING

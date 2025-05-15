@@ -106,75 +106,17 @@ void ShowClusters(vector<Pulse>& pulsesXY, vector<Pulse>& pulsesYZ)
 
 }
 
-int AnalyzeFile(const string& filename, const string& treename = "events")
+void FindClusters(vector<Pulse>& pulses, int theEvent, bool plot)
 {
-    DataReader reader(filename, treename);
-    WaveAnalyzer analyzer("analyzed.root");
-    int theEvent = 0;
-    while (reader.nextEvent()) {
-        reader.getEvent(theEvent);
-        auto& wf = reader.getWaveforms();
-        analyzer.AnalyzeEvent(theEvent, wf, false);
-        ++theEvent;
-        if(theEvent % 1000 == 0) cout << OKBLUE << "Analyzed event " << theEvent << ENDC << endl;
-        //if(theEvent == 2000) break;
-    }
-    cout << OKGREEN << "End of file reached: analyzed " << theEvent << " events" << ENDC << endl;
-    analyzer.WriteOutput();
-    return 0;
-}
-
-int DriftVelocity(const string& filename, const string& treename = "analyzed")
-{
-    DataReader reader(filename, treename);
-    
-    TH1D* ht = new TH1D("ht", "Drift Time", 100, 0, SAMPLES);
-    int theEvent = 0;
-    while(reader.nextEvent()){
-        auto& maxT = reader.getTimeMax();
-        for(int k = 0; k < PADS; k++){
-            if(reader.getPadStatus()[k] != 0){
-                ht->Fill(maxT[k]);
-            }
-        }
-        
-        theEvent++;
-        
-    }
-    ht->SetDirectory(gROOT);
-    ht->SetTitle("Drift Time;Time [sample];Counts");
-
-    
-    TCanvas* C = new TCanvas("C", "Drift_time", 800, 600);
-    C->SetFillStyle(4000);
-
-    ht->Draw("HIST");
-
-
-    return 0;
-}
-
-
-int FindClusters(const string& filename, int theEvent, const string& treename = "analyzed")
-{
-    DataReader reader(filename, treename);
-    //int theEvent = 0;
-    //while(reader.nextEvent()){
-        reader.getEvent(theEvent);
-        //theEvent++;
         cout << HEADER << "====================================================================" << ENDC << endl;
         cout << HEADER << "Analyzing Event " << theEvent << ENDC << endl;
         cout << HEADER << "====================================================================" << ENDC << endl;
         // 1. Convert the event into a set of Pulses for the analysis
         
         cout << OKBLUE <<  "Conversion of tree entry into pulses" << ENDC << endl;
-        vector<Pulse> pulses = reader.EventPulseConversion();
         vector<Pulse> pulsesCopy = pulses;
         cout << OKBLUE << " > Found " << pulses.size() << " pulses" << ENDC << endl;
         cout << HEADER << "====================================================================" << ENDC << endl;
-
-
-        //if(pulses.size() == 0) continue;
 
         // 2. DBSCAN on two planes to first divide into clusters 
         cout << OKCYAN << "Finding clusters with DBSCAN" << ENDC << endl;
@@ -210,6 +152,24 @@ int FindClusters(const string& filename, int theEvent, const string& treename = 
             }
         }
         */
+
+        // If a xy_clust is composed of more than 50% by noise in yz_clust, then it is alpha
+        for (const auto& [id_xy, yz_clusters] : xy_to_yz) {
+            std::vector<int> indices;
+            for (size_t i = 0; i < pulses.size(); ++i) {
+                if (pulses[i].clusterID == id_xy) indices.push_back(i);
+            }
+
+            int noiseCount = 0;
+            for (int idx : indices) {
+                if (pulsesCopy[idx].clusterID == -2) ++noiseCount;
+            }
+
+            if (noiseCount >= 0.5 * indices.size()) {
+                alphaClusters.insert(id_xy);
+                continue;
+            }
+        }
 
         // Mechanism to separate possible tracks that pass through alpha signals
         int alphaPads = 0;
@@ -266,11 +226,11 @@ int FindClusters(const string& filename, int theEvent, const string& treename = 
 
         // 5. Extract Muon related Pulses to apply RANSAC and find multiple tracks
         cout << OKCYAN << "Dividing multiple muon tracks with RANSAC" << ENDC << endl;
-        RANSAC ransac(5, 500, 5);
+        RANSAC ransac(5, 500, 10);
         vector<Pulse> muonPulses;
         vector<int> indexMap; // map for the muon Pulses: muonPulses[i] → pulses[indexMap[i]]
 
-        for(int cl = 1; cl < clusters; ++cl){
+        for(int cl = 1; cl <= clusters; ++cl){
             muonPulses.clear();
             indexMap.clear();
             for (size_t i = 0; i < pulses.size(); ++i){
@@ -285,13 +245,17 @@ int FindClusters(const string& filename, int theEvent, const string& treename = 
             cout << OKCYAN << " > Found " << subtracks << " subTracks for cluster #" << cl << ENDC << endl;
 
             // 6. Assign new clusterID for every track
-            int currentID = 1; // start from 10 to avoid conflicts
-            for (int k = 0; k < subtracks; ++k){
+            int currentID = 1; 
+            for (int k = 1; k <= subtracks; ++k){
                 for (size_t i = 0; i < muonPulses.size(); ++i){
                     if(muonPulses[i].clusterID == k){
                         int originalIndex = indexMap[i];
-                        pulses[originalIndex].clusterID = 10 * cl + currentID;
-                    }   
+                        pulses[originalIndex].clusterID = cl + 10 * currentID;
+                    }
+                    if(muonPulses[i].clusterID == -3){
+                        int originalIndex = indexMap[i];
+                        pulses[originalIndex].clusterID = -2;
+                    }
                 }
                 ++currentID;
             }
@@ -304,13 +268,116 @@ int FindClusters(const string& filename, int theEvent, const string& treename = 
         // now pulses[].clusterID should have:
         // -2 = noise
         // -1 = alphas
-        // cl = 10*A + B where A is main cluster from dbscan, B subtrack from ransac
+        // cl = 10*A + B where B is main cluster from dbscan, A subtrack from ransac
         
-        ShowClusters(pulses, pulsesCopy);
+        if(plot) ShowClusters(pulses, pulsesCopy);   
+}
 
-    //}
-        
+EventType ClassifyEvent(const std::vector<Pulse>& pulses) {
+    bool hasAlpha = false;
+    bool hasTrack = false;
+    set<int> mainTrackIDs; // Set of main clusters
+
+    for (const auto& p : pulses) {
+        if (p.clusterID == -2) continue; // ignore noise
+
+        if (p.clusterID == -1) {
+            hasAlpha = true;
+        } else if (p.clusterID >= 0) {
+            int subID = p.clusterID / 10; // searches for subtracks
+            mainTrackIDs.insert(subID);
+            hasTrack = true;
+        }
+    }
+
+    if (hasAlpha && hasTrack) {
+        if (mainTrackIDs.size() >= 2) return EventType::AlphaPlusMultipleTrack;
+        else return EventType::AlphaPlusTrack;
+    }
+    if (hasAlpha) return EventType::AlphaOnly;
+    if (hasTrack) {
+        if (mainTrackIDs.size() >= 2) return EventType::TrackMultiple;
+        else return EventType::TrackSimple;
+    }
+
+    return EventType::NoiseOnly;
+}
+
+int DriftVelocity(const string& filename, const string& treename = "analyzed")
+{
+    DataReader reader(filename, treename);
     
+    TH1D* ht = new TH1D("ht", "Drift Time", 100, 0, SAMPLES);
+    int theEvent = 0;
+    while(reader.nextEvent()){
+        auto& maxT = reader.getTimeMax();
+        for(int k = 0; k < PADS; k++){
+            if(reader.getPadStatus()[k] != 0){
+                ht->Fill(maxT[k]);
+            }
+        }
+        
+        theEvent++;
+        
+    }
+    ht->SetDirectory(gROOT);
+    ht->SetTitle("Drift Time;Time [sample];Counts");
 
+    
+    TCanvas* C = new TCanvas("C", "Drift_time", 800, 600);
+    C->SetFillStyle(4000);
+
+    ht->Draw("HIST");
+
+
+    return 0;
+}
+
+
+int AnalyzeFile(const string& filename)
+{
+    //Initialize the reader and the analyzer
+    DataReader reader(filename, "events");
+    WaveAnalyzer analyzer("analyzed.root");
+
+    //Cycle over the events
+    int theEvent = 0;
+    while (reader.nextEvent()) {
+
+        // Reset the anlyzer
+        analyzer.ResetOutput();
+
+        // Convert to pulses to find the clusters
+        vector<Pulse> pulses = reader.EventPulseConversion();
+        FindClusters(pulses, theEvent, false);
+        EventType evType = ClassifyEvent(pulses);
+
+        
+        int clusters[PADS] = {};
+        int padStatus[PADS] = {};
+        for(auto p : pulses){
+            int k = padNum(p.xpad, p.ypad);
+            clusters[k] = p.clusterID;
+            padStatus[k] = p.flag;
+        }
+        
+        cout << "This event is of type: " << EvTypeToString(evType) << endl;
+        pulses.clear();
+
+        //Get the waveforms
+        auto& wf = reader.getWaveforms();
+        
+        //Proceed with the analysis
+        analyzer.SetClusters(clusters);
+        analyzer.SetPadStatus(padStatus);
+        analyzer.AnalyzeEvent(theEvent, wf);
+        ++theEvent;
+        if(theEvent % 1000 == 0) cout << OKBLUE << "Analyzed event " << theEvent << ENDC << endl;
+        //if(theEvent == 2000) break;
+    }
+
+    cout << OKGREEN << "End of file reached: analyzed " << theEvent << " events" << ENDC << endl;
+    analyzer.WriteOutput();
+    
     return 0;
 }

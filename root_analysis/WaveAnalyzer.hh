@@ -64,21 +64,24 @@ private:
     TFile* _file;
     TTree* _tree;
     int _evID;
+    int _eventType;
     int _padStatus[PADS];
-    int _flags[PADS];
+    int _clusterID[PADS];
     double _baseline[PADS][2];
     double _maxAmplitudes[PADS];
     double _maxTimes[PADS];
     double _integrals[PADS];
     
-    void ResetOutput();
+    
 
 public:
     WaveAnalyzer(const string& filename);
     ~WaveAnalyzer();
 
-    void IdentifyPadStatus(const double waveforms[PADS][SAMPLES]);
-    void AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES], bool fit = false);
+    void ResetOutput();
+    void SetPadStatus(const int pS[PADS]);
+    void SetClusters(const int id[PADS]);
+    void AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES]);
     void WriteOutput();
 };
 
@@ -90,8 +93,7 @@ WaveAnalyzer::WaveAnalyzer(const string& filename)
         cin.get();
         return;
     }
-    //_tree = (TTree*)_file->Get("analyzed");
-    //if(_tree) delete _tree;
+
     _tree = new TTree("analyzed", "Analyzed_Events");
     if(!_tree){
         cerr << FAIL2 << "Problem in creation of TTree (press a key...)" << ENDC << endl;
@@ -100,8 +102,9 @@ WaveAnalyzer::WaveAnalyzer(const string& filename)
     }
 
     _tree->Branch("evID", &_evID, "evID/I");
-    _tree->Branch("padStatus", &_padStatus, Form("activePads[%d]/I", PADS));
-    _tree->Branch("flags", &_flags, Form("flags[%d]/I", PADS));
+    _tree->Branch("type", &_eventType, "eventType/I");
+    _tree->Branch("padStatus", &_padStatus, Form("padStatus[%d]/I", PADS));
+    _tree->Branch("clusterID", &_clusterID, Form("clusterID[%d]/I", PADS));
     _tree->Branch("baseline", &_baseline, Form("baseline[%d][2]/D", PADS));
     _tree->Branch("maxA", &_maxAmplitudes, Form("maxA[%d]/D", PADS));
     _tree->Branch("maxT", &_maxTimes, Form("maxT[%d]/D", PADS));
@@ -122,7 +125,7 @@ void WaveAnalyzer::ResetOutput()
     for (int k = 0; k < PADS; k++){
         
         _padStatus[k]=0;
-        _flags[k]=0;
+        _clusterID[k]=0;
         _baseline[k][0]=0;
         _baseline[k][1]=0;
         _integrals[k]=0;
@@ -138,68 +141,24 @@ void WaveAnalyzer::WriteOutput()
 
 }
 
-void WaveAnalyzer::IdentifyPadStatus(const double waveforms[PADS][SAMPLES])
+void WaveAnalyzer::SetPadStatus(const int ps[PADS])
 {
-    int margin_max_position = 3;
-    double threshold_amplitude = 20;
-    double threshold_saturation = 3900;
-    
-    vector<double> valid_amp;
-
-    //loop over the pads
     for (int k = 0; k < PADS; k++){
-        
-        valid_amp.clear();
-        for(int s = 0; s < SAMPLES; s++){
-            //Fill the valid_amp with all non-zero samples
-            if(waveforms[k][s]>0){
-                valid_amp.push_back(waveforms[k][s]);
-            }
-        }
-        //check directly the activity of the pad
-        if(valid_amp.size() < 5){
-            _padStatus[k] = 0;                               
-            continue;
-        } 
-        
-        //Now we check the goodness of the waveform shape 
-        bool is_saturated = false;
-        bool is_noisy = false;
-
-        auto max_it = max_element(valid_amp.begin(), valid_amp.end());
-        double max_value = *max_it;
-        auto max_index = distance(valid_amp.begin(), max_it);
-        auto min_it = min_element(valid_amp.begin(), valid_amp.end());
-        double min_value = *min_it;
-
-        int saturation_count = 0;
-        for (size_t s = 1; s < valid_amp.size(); s++){
-            if(abs(valid_amp[s] - max_value) < 1) saturation_count++;
-        }
-
-        if(saturation_count > 3 && saturation_count < 100 && max_value > threshold_saturation) is_saturated = true;
-        if(saturation_count >= 100) is_noisy = true;
-        if(max_value - min_value < threshold_amplitude) is_noisy = true;
-        if(max_index < margin_max_position || max_index > valid_amp.size() - margin_max_position) is_noisy = true;
-
-        if(is_noisy){
-            _padStatus[k] = 4;      //pad is noisy
-            continue;
-        } else if(is_saturated){
-            _padStatus[k] = 2;      //pad has good signal, but it is saturated
-            continue;
-        } else {
-            _padStatus[k] = 1;      //pad has a good signal
-        }
+        _padStatus[k] = ps[k];
     }
 }
 
 
-
-void WaveAnalyzer::AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES], bool fit = false)
+void WaveAnalyzer::SetClusters(const int id[PADS])
 {
-    ResetOutput();
-    IdentifyPadStatus(waveforms);
+    for (int k = 0; k < PADS; k++){
+        _clusterID[k] = id[k];
+    }
+}
+
+
+void WaveAnalyzer::AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES])
+{
     _evID = ev;
     vector<double> amp, time, fit_amp, fit_time;
 
@@ -254,11 +213,11 @@ void WaveAnalyzer::AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES], b
             integral += 1/2 * dt * (amp_s + amp_s_1);
         }
         _integrals[k] = integral;
-        if(!fit) continue; //skip the fit if not needed
+        
 
 
         //IN CASE OF GOOD SIGNAL, FIT THE WAVEFORM
-        if(_padStatus[k] == 4) continue; //pad is noisy, we skip the fit directly
+        if(_clusterID[k] <= 0) continue; // if the pad is not in a track, we skip the fit
         FillFitVector(sat, amp, time, fit_amp, fit_time);
         TGraph* g = new TGraph(fit_amp.size(), &fit_time[0], &fit_amp[0]);
         f_bigaus->SetParameters(max, time_max, 10, 10);
@@ -269,21 +228,22 @@ void WaveAnalyzer::AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES], b
         TFitResultPtr res = g->Fit(f_bigaus, "QRS");
         
         //check if fit was successful
+        int fit_flag = 0;
         if(res && res->IsValid()){
             double chi2 = res->Chi2();
             int ndf = res->Ndf();
             if(ndf > 0){
                 double prob = TMath::Prob(chi2, ndf);
-                if(prob > 1.e-08) _flags[k] = 0;        //flag = 0 for good fit
-                else _flags[k] = 1;                     //flag = 1 for bad / suspect fit --> maybe useful to check for noisy pads
+                if(prob > 1.e-08) fit_flag = 0;        //flag = 0 for good fit
+                else fit_flag = 1;                     //flag = 1 for bad / suspect fit --> maybe useful to check for noisy pads
             }
-            else _flags[k] = 1;
+            else fit_flag = 1;
         }
-        else _flags[k] = 2;                             //flag = 2 for unsuccessful / no fit
+        else fit_flag = 2;                             //flag = 2 for unsuccessful / no fit
 
 
         //fill in the baseline, max ampl and time, integral for good fit
-        if(_flags[k] == 0){
+        if(fit_flag == 0){
 
             _baseline[k][0] = f_bigaus->GetParameter(4);
             _baseline[k][1] = f_bigaus->GetParameter(5);

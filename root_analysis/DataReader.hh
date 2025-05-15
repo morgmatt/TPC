@@ -26,11 +26,12 @@ private:
 
     //Branches
     int _evID;
+    int _evType;
     double _waveform[PADS][SAMPLES];
     double _maxA[PADS];
     double _maxT[PADS];
     int _padStatus[PADS];
-    int _flags[PADS];
+    int _clusterID[PADS];
     double _baseline[PADS][2];
     double _integrals[PADS];
 
@@ -61,7 +62,7 @@ public:
     const double (&getTimeMax() const)[PADS];
     const double (&getIntegrals() const)[PADS];
     const int (&getPadStatus() const)[PADS];
-    const int (&getFlags() const)[PADS];
+    const int (&getClusters() const)[PADS];
     vector<Pulse> EventPulseConversion();
     
 };
@@ -85,12 +86,14 @@ DataReader::DataReader(const string& filename, const string& treename)
     _tree->SetBranchAddress("evID",&_evID);
     _tree->SetBranchAddress("maxA",&_maxA);
     _tree->SetBranchAddress("maxT",&_maxT);
+    _tree->SetBranchAddress("padStatus", &_padStatus);
+
     if (_format == TreeFormat::Basic){
         _tree->SetBranchAddress("wf",&_waveform);
     }
     else if (_format == TreeFormat::Analyzed){
-        _tree->SetBranchAddress("padStatus", &_padStatus);
-        _tree->SetBranchAddress("flags", &_flags);
+        _tree->SetBranchAddress("type", &_evType);
+        _tree->SetBranchAddress("clusterID", &_clusterID);
         _tree->SetBranchAddress("baseline", &_baseline);
         _tree->SetBranchAddress("integral", &_integrals);
     }
@@ -159,6 +162,11 @@ const double (&DataReader::getTimeMax() const)[PADS]
     return _maxT;
 }
 
+const int (&DataReader::getPadStatus() const)[PADS]
+{
+    return _padStatus;
+}
+
 const double (&DataReader::getIntegrals() const)[PADS]
 {
     if (_format != TreeFormat::Analyzed) {
@@ -168,46 +176,44 @@ const double (&DataReader::getIntegrals() const)[PADS]
     return _integrals;
 }
 
-const int (&DataReader::getPadStatus() const)[PADS]
-{
-    if (_format != TreeFormat::Analyzed) {
-        cerr << FAIL2 << "This tree does not have pad status info (press a key...)" << ENDC << endl;
-        cin.get();
-    }
-    return _padStatus;
-}
 
-const int (&DataReader::getFlags() const)[PADS]
+
+const int (&DataReader::getClusters() const)[PADS]
 {
     if (_format != TreeFormat::Analyzed) {
         cerr << FAIL2 << "This tree does not have pad status info (press a key...)" << ENDC << endl;
         cin.get();
     }
-    return _flags;
+    return _clusterID;
 }
 
 vector<Pulse> DataReader::EventPulseConversion()
 {
     vector<Pulse> pulses;
-    if(_format != TreeFormat::Analyzed){
-        cerr << FAIL2 << "This tree does not have the right structure for pulse conversion" << ENDC << endl;
-        return pulses;
-    }
-    //pulses.reserve(PADS);
+    
     for(int k = 0; k < PADS; k++){
-        if(_padStatus[k] != 0 && _padStatus[k] != 4){
-            Pulse pulse;
-            pulse.xpad = XFrompad(k);
-            pulse.ypad = YFrompad(k);
-            pulse.time = _maxT[k];
-            pulse.amplitude = _maxA[k];
+        if(_padStatus[k] == 0 || _padStatus[k] == 4) continue;
+        
+        Pulse pulse;
+        pulse.xpad = XFrompad(k);
+        pulse.ypad = YFrompad(k);
+        pulse.time = _maxT[k];
+        pulse.amplitude = _maxA[k];
+        pulse.clusterID = -1;
+        pulse.visited = false;
+
+        pulse.integral = 0;
+        pulse.baseline = 0;
+        pulse.flag = _padStatus[k];
+
+        if(_format == TreeFormat::Analyzed){
+            pulse.clusterID = _clusterID[k];
             pulse.integral = _integrals[k];
             pulse.baseline = _baseline[k][0] + _baseline[k][1] * pulse.time;
-            pulse.flag = _flags[k] * 10 + _padStatus[k];
-            pulse.clusterID = -1;
-            pulse.visited = false;
-            pulses.push_back(pulse);
+            pulse.flag = _padStatus[k];
         }
+        
+        pulses.push_back(pulse);        
     }
     return pulses;
 }
