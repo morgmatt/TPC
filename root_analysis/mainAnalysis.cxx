@@ -99,9 +99,9 @@ void FindClusters(vector<Pulse>& pulses, int theEvent, bool plot)
         logger.debug(" > Found " + to_string((int)pulses.size()) + " pulses" );
         
         // 2. DBSCAN on two planes to first divide into clusters 
-        logger.info("Finding clusters with DBSCAN")
+        logger.info("Finding clusters with DBSCAN");
         // DBScan on XY plane
-        DBSCAN dbscan(3, 4, 0);
+        DBSCAN dbscan(3, 4, 0); //NB parameters are, in order: epsilon, min_points, planeID
         int clusters = dbscan.Scan(pulses);
         logger.debug(" > Found " + to_string(clusters) + " clusters with XY scan" );
 
@@ -165,6 +165,7 @@ void FindClusters(vector<Pulse>& pulses, int theEvent, bool plot)
                 }
 
                 // Check if a yz_clust has valid subgroup more than 15 pts and not entirely located in the alpha zone
+                //Alpha zone evaluated between pad_x 25 to 36 and pad_y 5 to 20
                 bool hasValidGroup = false;
                 vector<int> valid_id_yz;
                 for (const auto& [id_yz, indices] : yz_to_indices) {
@@ -209,7 +210,7 @@ void FindClusters(vector<Pulse>& pulses, int theEvent, bool plot)
 
         // 5. Extract Muon related Pulses to apply RANSAC and find multiple tracks
         logger.info("Dividing multiple muon tracks with RANSAC");
-        RANSAC ransac(5, 600, 10);
+        RANSAC ransac(5, 600, 10); //NB parameters are, in order: distance_thr, iterations, min_points
         vector<Pulse> muonPulses;
         vector<int> indexMap; // map for the muon Pulses: muonPulses[i] → pulses[indexMap[i]]
 
@@ -244,12 +245,12 @@ void FindClusters(vector<Pulse>& pulses, int theEvent, bool plot)
             }
         }
         
-        logger.header("END OF CLUSTER SEARCH")
-        // now pulses[].clusterID should have:
-        // -3 = unknown
-        // -2 = noise
-        // -1 = alphas
-        // cl = 10*A + B where B is main cluster from dbscan, A subtrack from ransac
+        logger.header("END OF CLUSTER SEARCH");
+        logger.info(string("Now pulses[].clusterID should have: \n")
+                     + "> -3 = unknown \n"
+                     + "> -2 = noise \n"
+                     + "> -1 = alphas \n"
+                     + "> 10*A + B  = track, where B is main cluster from dbscan, A subtrack from ransac");
         
         if(plot) ShowEventWithClusters(pulses);   
 }
@@ -287,6 +288,7 @@ EventType ClassifyEvent(const std::vector<Pulse>& pulses) {
 
 void SingleEvent(const string& filename, int theEvent)
 {
+    logger.setLevel(LogLevel::DEBUG);
     DataReader reader(filename, "events");
     reader.getEvent(theEvent);
 
@@ -300,6 +302,7 @@ void SingleEvent(const string& filename, int theEvent)
 
 int AnalyzeFile(const string& filename)
 {
+    logger.setLevel(LogLevel::WARNING);
     //Initialize the reader and the analyzer
     DataReader reader(filename, "events");
     WaveAnalyzer analyzer("analyzed.root");
@@ -336,11 +339,11 @@ int AnalyzeFile(const string& filename)
         analyzer.SetPadStatus(padStatus);
         analyzer.AnalyzeEvent(theEvent, wf);
         ++theEvent;
-        if(theEvent % 1000 == 0) cout << OKBLUE << "Analyzed event " << theEvent << ENDC << endl;
+        if(theEvent % 1000 == 0) logger.warning("Analyzed event " + to_string(theEvent));
         //if(theEvent == 2000) break;
     }
 
-    cout << OKGREEN << "End of file reached: analyzed " << theEvent << " events" << ENDC << endl;
+    logger.warning("End of file reached: analyzed " + to_string(theEvent) + " events");
     analyzer.WriteOutput();
     
     return 0;
@@ -348,6 +351,7 @@ int AnalyzeFile(const string& filename)
 
 int DriftVelocity(const string& filename, const string& treename = "analyzed")
 {
+    logger.setLevel(LogLevel::WARNING);
     DataReader reader(filename, treename);
     
     TH1D* ht = new TH1D("ht", "Drift Time", 100, 0, SAMPLES);

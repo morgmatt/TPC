@@ -2,7 +2,7 @@
 #define TPC_ANALYSIS
 
 #include "ConstantsTPC.hh"
-#include "GlobalFunctions.hh"
+#include "Log.hh"
 
 #include <algorithm>
 #include <math.h>
@@ -63,6 +63,7 @@ class WaveAnalyzer
 private:
     TFile* _file;
     TTree* _tree;
+    Logger _logger;
     int _evID;
     int _eventType;
     int _padStatus[PADS];
@@ -87,16 +88,18 @@ public:
 
 WaveAnalyzer::WaveAnalyzer(const string& filename)
 {
+    Logger l(LogLevel::WARNING);
+    _logger = l;
     _file = new TFile(filename.c_str(), "RECREATE");
     if(!_file){
-        cerr << FAIL << "File not found [" << filename << "] (press a key...)" << ENDC << endl;
+        _logger.error("File not found [" + filename + "] (press a key...)");
         cin.get();
         return;
     }
 
     _tree = new TTree("analyzed", "Analyzed_Events");
     if(!_tree){
-        cerr << FAIL2 << "Problem in creation of TTree (press a key...)" << ENDC << endl;
+        _logger.error("Problem in creation of TTree (press a key...)");
         cin.get();
         return;
     }
@@ -110,7 +113,7 @@ WaveAnalyzer::WaveAnalyzer(const string& filename)
     _tree->Branch("maxT", &_maxTimes, Form("maxT[%d]/D", PADS));
     _tree->Branch("integral", &_integrals, Form("integrals[%d]/D", PADS));
     
-    cout << "Created tree [" << _tree->GetName() << "] in file [" << filename << "]" << endl;
+    _logger.warning( "Created tree [analyzed] in file [" + filename + "]" );
 }
 
 WaveAnalyzer::~WaveAnalyzer()

@@ -3,6 +3,7 @@
 
 #include "GlobalFunctions.hh"
 #include "ConstantsTPC.hh"
+#include "Log.hh"
 
 #include <TFile.h>
 #include <TTree.h>
@@ -23,6 +24,7 @@ private:
     TFile* _file;
     TTree* _tree;
     TreeFormat _format;
+    Logger _logger;
 
     //Branches
     int _evID;
@@ -44,7 +46,7 @@ private:
         if (treename == "analyzed") return TreeFormat::Analyzed;
         else if (treename == "events") return TreeFormat::Basic;
         else {
-            cerr << FAIL2 << "Tree format not recognized [" << treename << "] (press a key...)" << ENDC << endl;
+            _logger.error( "Tree format not recognized [" + treename + "] (press a key...)" );
             cin.get();
             return TreeFormat::Basic;
         }
@@ -69,16 +71,18 @@ public:
 
 DataReader::DataReader(const string& filename, const string& treename)
 {
+    Logger l(LogLevel::WARNING);
+    _logger = l;
     _currentEntry = 0;
     _file = new TFile(filename.c_str(), "READ");
     if(!_file){
-        cerr << FAIL << "File not found [" << filename << "] (press a key...)" << ENDC << endl;
+        _logger.error("File not found [" + filename + "] (press a key...)");
         cin.get();
         return;
     }
     _tree = (TTree*)_file->Get(treename.c_str());
     if(!_tree){
-        cerr << FAIL2 << "Tree not found [" << treename << "] (press a key...)" << ENDC << endl;
+        _logger.error("Tree not found [" + treename + "] (press a key...)");
         cin.get();
         return;
     }
@@ -99,7 +103,7 @@ DataReader::DataReader(const string& filename, const string& treename)
     }
 
     _nEntries = _tree->GetEntries();
-    cout << "Opened tree [" << treename << "] in file [" << filename << "] with " << _nEntries << " entries" << endl;
+    _logger.warning("Opened tree [" + treename + "] in file [" + filename + "] with " + to_string(_nEntries) + " entries" );
 }
 
 DataReader::~DataReader()
@@ -126,17 +130,17 @@ bool DataReader::nextEvent()
 
 double DataReader::getSample(int pad, int t) const {
     if (_format != TreeFormat::Basic) {
-        cerr << FAIL2 << "This tree does not have waveforms (press a key...)" << ENDC << endl;
+        _logger.error("This tree does not have waveforms (press a key...)");
         cin.get();
         return -1;
     }
     if (pad < 0 || pad >= PADS) {
-        cerr << FAIL2 << "Pad index out of range [" << pad << "] (press a key...)" << ENDC << endl;
+        _logger.error("Pad index out of range [" + to_string(pad) + "] (press a key...)");
         cin.get();
         return -2;
     }
     if (t < 0 || t >= SAMPLES) {
-        cerr << FAIL2 << "Sample index out of range [" << t << "] (press a key...)" << ENDC << endl;
+        _logger.error( "Sample index out of range [" + to_string(t) + "] (press a key...)");
         cin.get();
         return -3;
     }
@@ -146,7 +150,7 @@ double DataReader::getSample(int pad, int t) const {
 const double (&DataReader::getWaveforms() const)[PADS][SAMPLES]
 {
     if (_format != TreeFormat::Basic) {
-        cerr << FAIL2 << "This tree does not have waveforms (press a key...)" << ENDC << endl;
+        _logger.error("This tree does not have waveforms (press a key...)");
         cin.get();
     }
     return _waveform;
@@ -170,7 +174,7 @@ const int (&DataReader::getPadStatus() const)[PADS]
 const double (&DataReader::getIntegrals() const)[PADS]
 {
     if (_format != TreeFormat::Analyzed) {
-        cerr << FAIL2 << "This tree does not have integrals (press a key...)" << ENDC << endl;
+        _logger.error("This tree does not have integrals (press a key...)");
         cin.get();
     }
     return _integrals;
@@ -181,7 +185,7 @@ const double (&DataReader::getIntegrals() const)[PADS]
 const int (&DataReader::getClusters() const)[PADS]
 {
     if (_format != TreeFormat::Analyzed) {
-        cerr << FAIL2 << "This tree does not have pad status info (press a key...)" << ENDC << endl;
+        _logger.error("This tree does not have pad status info (press a key...)");
         cin.get();
     }
     return _clusterID;

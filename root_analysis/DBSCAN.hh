@@ -2,7 +2,7 @@
 #define DBSCAN_HH
 
 #include "ConstantsTPC.hh"
-#include "GlobalFunctions.hh"
+
 #include <iostream>
 #include <vector>
 #include <cmath>

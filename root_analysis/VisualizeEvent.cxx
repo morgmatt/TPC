@@ -2,6 +2,7 @@
 #include "ConstantsTPC.hh"
 #include "DataReader.hh"
 #include "GlobalFunctions.hh"
+#include "Log.hh"
 
 #include <TCanvas.h>
 #include <TGraph.h>
@@ -12,13 +13,15 @@
 
 using namespace std;
 
+Logger _logger(LogLevel::INFO);
+
 // Function to show the waveforms of a given event
 
 void ShowWaveform(const string& inputFile, int theEvent = 10, int padx_left = 0, int pady_bottom = 0, const int nx = 1, const int ny = 1)
 {
     //Check the number of pads
     if ( nx+padx_left > NPAD_X || ny+pady_bottom > NPAD_Y ) {
-        cerr << FAIL << "Too many pads! (press a key...)" << ENDC << endl;
+        _logger.error("Too many pads! (press a key...)");
         cin.get();
         return;
     }
@@ -26,10 +29,12 @@ void ShowWaveform(const string& inputFile, int theEvent = 10, int padx_left = 0,
     //Get the waveforms for the desired event
     DataReader reader(inputFile, "events");
     if(!reader.getEvent(theEvent)) {
-        cerr << FAIL << "Event not found! (press a key...)" << ENDC << endl;
+        _logger.error( "Event not found! (press a key...)" );
         cin.get();
         return;
     } 
+    _logger.header("Plotting Waveforms from file [" + inputFile + "] and event " + to_string(theEvent));
+    _logger.info("Visualizing pads from (" + to_string(padx_left) + ", " + to_string(pady_bottom) + ") to pad (" + to_string(padx_left+nx) + ", " + to_string(pady_bottom+ny) + ")");
     auto& wf = reader.getWaveforms();
     
     //Setting up the canvas
@@ -219,16 +224,17 @@ void ShowPlots(DataReader& reader, int theEvent = 0)
 void LoopShowPlots(const string& inputFile) {
     //Get the amplitudes and time max for the desired event
     DataReader reader(inputFile, "events");
-    
+
+    _logger.header("Showing plots for events in file [" + inputFile + "]");
     int theEv = 0;
     while(reader.nextEvent()) {
         
-        cout << "Event " << theEv << endl;
+        _logger.info("Showing Event " + to_string(theEv) );
 
         // Chiama qui la tua funzione di plotting per l'evento i
         ShowPlots(reader, theEv);
         theEv+= 1;
-        cout << "Press ENTER to continue, or 'q' followed by ENTER to quit." << endl;
+        _logger.warning("Press ENTER to continue, or 'q' followed by ENTER to quit.");
         string input;
         getline(cin, input);
         if (!input.empty() && input[0] == 'q') {

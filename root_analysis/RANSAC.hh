@@ -2,7 +2,7 @@
 #define RANSAC_HH
 
 #include "ConstantsTPC.hh"
-#include "GlobalFunctions.hh"
+
 
 using namespace std;
 
