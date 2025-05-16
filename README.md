@@ -13,7 +13,7 @@ Dependencies necessary for the compilation
 
 
 ### COMPILING AND RUNNING ###
-To compile the project go to the monitor/ folder and modify lines 16-17 of the Makefile opportunely with the correct version of Python installed. 
+To compile the project go to the monitor/ folder and modify lines 16-17 of the Makefile opportunely with the correct version of Python installed and with the correct username. 
 - [mkdir bin obj]
 - [cd monitor]
 - [make clean]
@@ -24,6 +24,20 @@ The executable is T2KMonitor in the bin/ folder: run it from there
 - [./T2KMonitor   -i   ../data/folder/     data_file_name.aqs]
 
 Otherwise, use the run.sh simple script.
+
+Now the ROOT file is generated in root_data. 
+
+- cd ../root_analysis
+- root
+- .L mainAnalysis.cxx
+- .L VisualizeEvent.cxx
+- AnalyzeFile("../root_data/R2025_04_01-18_55_07-000.root") 
+
+It is a function inside VisualizeEvent.cxx internally generates the analyzed.root file containing the output of the wave analysis per event.
+
+To see the plots with the clustering done for a single event (in this case event number 37) we can do
+
+- SingleEvent("../root_data/R2025_05_13-20_02_17-000.root",37)
 
 ### GRAPHICS ###
 The graphics (and might be the analysis) is handled by the drawpad.py
