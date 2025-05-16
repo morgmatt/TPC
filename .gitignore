@@ -13,6 +13,7 @@ root_data/
 *.a
 *.so
 *.dll
+monitor/Makefile
 
 # === Python ===
 __pycache__/
