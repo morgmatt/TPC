@@ -82,7 +82,7 @@ public:
     void ResetOutput();
     void SetPadStatus(const int pS[PADS]);
     void SetClusters(const int id[PADS]);
-    void AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES]);
+    void AnalyzeEvent(int ev, int type, const double waveforms[PADS][SAMPLES]);
     void WriteOutput();
 };
 
@@ -160,9 +160,10 @@ void WaveAnalyzer::SetClusters(const int id[PADS])
 }
 
 
-void WaveAnalyzer::AnalyzeEvent(int ev, const double waveforms[PADS][SAMPLES])
+void WaveAnalyzer::AnalyzeEvent(int ev, int type, const double waveforms[PADS][SAMPLES])
 {
     _evID = ev;
+    _eventType = type;
     vector<double> amp, time, fit_amp, fit_time;
 
     //function for waveform peak fitting and reconstruction

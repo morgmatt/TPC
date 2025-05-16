@@ -309,6 +309,7 @@ int AnalyzeFile(const string& filename)
 
     //Cycle over the events
     int theEvent = 0;
+    int types[6] = {};
     while (reader.nextEvent()) {
 
         // Reset the anlyzer
@@ -318,7 +319,8 @@ int AnalyzeFile(const string& filename)
         vector<Pulse> pulses = reader.EventPulseConversion();
         FindClusters(pulses, theEvent, false);
         EventType evType = ClassifyEvent(pulses);
-
+        int eventTypeInt = static_cast<int>(evType);
+        types[eventTypeInt]++;
         
         int clusters[PADS] = {};
         int padStatus[PADS] = {};
@@ -328,7 +330,7 @@ int AnalyzeFile(const string& filename)
             padStatus[k] = p.flag;
         }
         
-        cout << "This event is of type: " << EvTypeToString(evType) << endl;
+        logger.info("This event is of type: " + EvTypeToString(evType) );
         pulses.clear();
 
         //Get the waveforms
@@ -337,13 +339,35 @@ int AnalyzeFile(const string& filename)
         //Proceed with the analysis
         analyzer.SetClusters(clusters);
         analyzer.SetPadStatus(padStatus);
-        analyzer.AnalyzeEvent(theEvent, wf);
+        analyzer.AnalyzeEvent(theEvent, eventTypeInt, wf);
         ++theEvent;
-        if(theEvent % 1000 == 0) logger.warning("Analyzed event " + to_string(theEvent));
+        if(theEvent % 500 == 0){ 
+            logger.warning("Analyzed event " + to_string(theEvent));
+            logger.warning(string("Collected a total of: \n")
+                            + OKCYAN + "====================================================================\n"
+                            + "Noise Only : \t\t\t" + to_string(types[0]) + "\n"
+                            + "Alpha Only : \t\t\t" + to_string(types[1]) + "\n"
+                            + "Single Track Only : \t\t" + to_string(types[2]) + "\n"
+                            + "Multiple Track Only : \t\t" + to_string(types[3]) + "\n"
+                            + "Alpha & Track : \t\t" + to_string(types[4]) + "\n"
+                            + "Alpha & Multiple Track : \t" + to_string(types[5]) + "\n"   
+                            + "===================================================================="       
+            );
+        }
         //if(theEvent == 2000) break;
     }
 
     logger.warning("End of file reached: analyzed " + to_string(theEvent) + " events");
+    logger.warning(string("Collected a total of: \n")
+                            + OKCYAN + "====================================================================\n"
+                            + "Noise Only : \t" + to_string(types[0]) + "\n"
+                            + "Alpha Only : \t" + to_string(types[1]) + "\n"
+                            + "Single Track Only : \t" + to_string(types[2]) + "\n"
+                            + "Multiple Track Only : \t" + to_string(types[3]) + "\n"
+                            + "Alpha & Track : \t" + to_string(types[4]) + "\n"
+                            + "Alpha & Multiple Track : \t" + to_string(types[5]) + "\n"   
+                            + "===================================================================="       
+            );
     analyzer.WriteOutput();
     
     return 0;
