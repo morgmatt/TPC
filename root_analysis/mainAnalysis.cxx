@@ -6,54 +6,37 @@
 #include "DBSCAN.hh"
 #include "RANSAC.hh"
 
-void ShowClusters(vector<Pulse>& pulsesXY, vector<Pulse>& pulsesYZ)
+void ShowEventWithClusters(vector<Pulse>& pulsesXY)
 {
-
     //Generate the histograms
     TH2D* hA = new TH2D("hA_XY", "Max_Amplitude_XY", NPAD_X, 0, NPAD_X, NPAD_Y, 0, NPAD_Y);
-    TH2D* hA2 = new TH2D("hA_XY2", "Max_Amplitude_XY", NPAD_X, 0, NPAD_X, NPAD_Y, 0, NPAD_Y);
-    TH2D* hA3 = new TH2D("hA_YZ", "Max_Amplitude_YZ", SAMPLES, 0, SAMPLES, NPAD_Y, 0, NPAD_Y);
-    TH2D* hA4 = new TH2D("hA_YZ2", "Max_Amplitude_YZ", SAMPLES, 0, SAMPLES, NPAD_Y, 0, NPAD_Y); 
-    hA->SetTitle("ClusterID - XY scan - XY view");
-    hA2->SetTitle("ClusterID - YZ scan - XY view");
-    hA3->SetTitle("ClusterID - XY scan - YZ view");
-    hA4->SetTitle("ClusterID - YZ scan - YZ view");
+    TH2D* hCl = new TH2D("hCl_XY", "Clusters_XY", NPAD_X, 0, NPAD_X, NPAD_Y, 0, NPAD_Y);
+    TH2D* hA3 = new TH2D("hA_XZ", "Max_Amplitude_XZ", NPAD_X, 0, NPAD_X, SAMPLES, 0, SAMPLES);
+    TH2D* hA4 = new TH2D("hA_YZ", "Max_Amplitude_YZ", SAMPLES, 0, SAMPLES, NPAD_Y, 0, NPAD_Y); 
+    hA->SetTitle("Max Amplitude - XY view");
+    hCl->SetTitle("Clusters - XY view");
+    hA3->SetTitle("Max Amplitude - XZ view");
+    hA4->SetTitle("Max Amplitude - YZ view");
+    
     hA->SetDirectory(gROOT);
-    hA4->SetDirectory(gROOT);
-    hA2->SetDirectory(gROOT);
+    hCl->SetDirectory(gROOT);
     hA3->SetDirectory(gROOT);
+    hA4->SetDirectory(gROOT);
 
     //Loop over all hits
-    
     for(size_t i = 0; i < pulsesXY.size(); i++){
         auto pulse = pulsesXY[i];
-        auto pulse2 = pulsesYZ[i];
         int x = pulse.xpad;
         int y = pulse.ypad;
-        hA2->SetBinContent(x, y, pulse2.clusterID);
-        hA4->SetBinContent((int)pulse.time, y,  pulse2.clusterID);
-        
-        hA->SetBinContent(x, y, pulse.clusterID);
-        hA3->SetBinContent((int)pulse.time, y, pulse.clusterID);
+        int t = (int)pulse.time;
+        int cl = pulse.clusterID;
+        double ampl = pulse.amplitude;
+        hA->SetBinContent(x+1, y+1, ampl);
+        hCl->SetBinContent(x+1, y+1, cl);
+        hA3->SetBinContent(x+1, t+1, ampl);
+        hA4->SetBinContent(t+1, y+1,  ampl);
     }
-    /*
-    for(auto pulse : pulsesXY){
-        int x = pulse.xpad;
-        int y = pulse.ypad;
-        hA->SetBinContent(x, y, pulse.clusterID);
-        hA3->SetBinContent((int)pulse.time, y, pulse.clusterID);
-        
-    }
-    for(auto pulse : pulsesYZ){
-        int x = pulse.xpad;
-        int y = pulse.ypad;
-        hA->AddBinContent(x, y, pulse.clusterID);
-        hA3->AddBinContent((int)pulse.time, y, pulse.clusterID);
-        
-        hA2->SetBinContent(x, y, pulse.clusterID*10);
-        hA4->SetBinContent((int)pulse.time, y, pulse.clusterID*10);
-    }
-    */
+    
 
     //Setting up the canvas
     gStyle->SetOptStat(0);
@@ -83,13 +66,13 @@ void ShowClusters(vector<Pulse>& pulsesXY, vector<Pulse>& pulsesYZ)
     hA4->Draw("COLZ");
 
     C2->cd(2);
-    hA2->GetYaxis()->SetLabelFont(43);
-    hA2->GetYaxis()->SetLabelSize(16);
-    hA2->GetYaxis()->SetLabelOffset(0.02);
-    hA2->GetXaxis()->SetLabelFont(43);
-    hA2->GetXaxis()->SetLabelSize(16);
-    hA2->GetXaxis()->SetLabelOffset(0.02);
-    hA2->Draw("COLZ");
+    hCl->GetYaxis()->SetLabelFont(43);
+    hCl->GetYaxis()->SetLabelSize(16);
+    hCl->GetYaxis()->SetLabelOffset(0.02);
+    hCl->GetXaxis()->SetLabelFont(43);
+    hCl->GetXaxis()->SetLabelSize(16);
+    hCl->GetXaxis()->SetLabelOffset(0.02);
+    hCl->Draw("COLZ");
 
     C2->cd(3);
     hA3->GetYaxis()->SetLabelFont(43);
@@ -126,7 +109,7 @@ void FindClusters(vector<Pulse>& pulses, int theEvent, bool plot)
         cout << OKCYAN << " > Found " << clusters << " clusters with XY scan" << ENDC << endl;
 
         // DBScan on YZ plane --> Scan on pulsesCopy
-        dbscan.changeParameters(6, 4, 1);
+        dbscan.changeParameters(5, 4, 1);
         int clusters2 = dbscan.Scan(pulsesCopy);
         
         cout << OKCYAN << " > Found " << clusters2 << " clusters with YZ scan" << ENDC << endl;
@@ -144,7 +127,7 @@ void FindClusters(vector<Pulse>& pulses, int theEvent, bool plot)
             xy_to_yz[id_xy].insert(id_yz);          // cluster in xy --> set of yz cluster indices
         }
 
-        /* // Simple mechanism to distinguish alphas
+        /* // Simple mechanism to distinguish alphas: not used
         for (const auto& [id_xy, yz_clusters] : xy_to_yz) {
             if (yz_clusters.size() > 1) {
                 // if a XY cluster gets dismembered in YZ, it is non correlated in time --> alpha particle
@@ -186,23 +169,29 @@ void FindClusters(vector<Pulse>& pulses, int theEvent, bool plot)
                     }
                 }
 
-                // Check if a yz_clust has more than 25 pts
+                // Check if a yz_clust has valid subgroup more than 15 pts and not entirely located in the alpha zone
                 bool hasValidGroup = false;
-                int subMaxSize = 0;
+                vector<int> valid_id_yz;
                 for (const auto& [id_yz, indices] : yz_to_indices) {
                     if (id_yz < 0) continue; // ignore noise
-                    if (indices.size() >= 25 && indices.size() > subMaxSize) {
-                        hasValidGroup = true;
-                        subMaxSize = indices.size() - 1;
+                    if (indices.size() >= 15) {
+                        int noAlphaZonePads = 0;
+                        for (int idx : indices) {
+                            if(pulses[idx].xpad < 25 || pulses[idx].ypad < 5 || pulses[idx].ypad > 20) noAlphaZonePads++;  
+                        }  
+                        if(noAlphaZonePads >= 0.2 * indices.size()){
+                            hasValidGroup = true;
+                            valid_id_yz.push_back(id_yz);
+                        }
                     }
                 }
 
                 if (!hasValidGroup) {
                     alphaClusters.insert(id_xy); // the entire xy_cluster is an alpha (possibly)
                 } else {
-                    // Valid subgroup present: take the one with most points and mark other points as alpha particle
+                    // Valid subclust present: mark other points as alpha particle
                     for (const auto& [id_yz, indices] : yz_to_indices) {
-                        if (id_yz < 0 || indices.size() < subMaxSize) {
+                        if (count(valid_id_yz.begin(), valid_id_yz.end(), id_yz) < 1) {
                             for (int idx : indices) {
                                 pulses[idx].clusterID = -1; // alpha particle mark
                                 alphaPads++;
@@ -226,7 +215,7 @@ void FindClusters(vector<Pulse>& pulses, int theEvent, bool plot)
 
         // 5. Extract Muon related Pulses to apply RANSAC and find multiple tracks
         cout << OKCYAN << "Dividing multiple muon tracks with RANSAC" << ENDC << endl;
-        RANSAC ransac(5, 500, 10);
+        RANSAC ransac(5, 600, 10);
         vector<Pulse> muonPulses;
         vector<int> indexMap; // map for the muon Pulses: muonPulses[i] → pulses[indexMap[i]]
 
@@ -254,7 +243,7 @@ void FindClusters(vector<Pulse>& pulses, int theEvent, bool plot)
                     }
                     if(muonPulses[i].clusterID == -3){
                         int originalIndex = indexMap[i];
-                        pulses[originalIndex].clusterID = -2;
+                        pulses[originalIndex].clusterID = -3;
                     }
                 }
                 ++currentID;
@@ -266,11 +255,12 @@ void FindClusters(vector<Pulse>& pulses, int theEvent, bool plot)
         cout << OKGREEN << "====================================================================" << ENDC << endl;
         
         // now pulses[].clusterID should have:
+        // -3 = unknown
         // -2 = noise
         // -1 = alphas
         // cl = 10*A + B where B is main cluster from dbscan, A subtrack from ransac
         
-        if(plot) ShowClusters(pulses, pulsesCopy);   
+        if(plot) ShowEventWithClusters(pulses);   
 }
 
 EventType ClassifyEvent(const std::vector<Pulse>& pulses) {
@@ -303,36 +293,16 @@ EventType ClassifyEvent(const std::vector<Pulse>& pulses) {
     return EventType::NoiseOnly;
 }
 
-int DriftVelocity(const string& filename, const string& treename = "analyzed")
+
+void SingleEvent(const string& filename, int theEvent)
 {
-    DataReader reader(filename, treename);
-    
-    TH1D* ht = new TH1D("ht", "Drift Time", 100, 0, SAMPLES);
-    int theEvent = 0;
-    while(reader.nextEvent()){
-        auto& maxT = reader.getTimeMax();
-        for(int k = 0; k < PADS; k++){
-            if(reader.getPadStatus()[k] != 0){
-                ht->Fill(maxT[k]);
-            }
-        }
-        
-        theEvent++;
-        
-    }
-    ht->SetDirectory(gROOT);
-    ht->SetTitle("Drift Time;Time [sample];Counts");
-
-    
-    TCanvas* C = new TCanvas("C", "Drift_time", 800, 600);
-    C->SetFillStyle(4000);
-
-    ht->Draw("HIST");
-
-
-    return 0;
+    DataReader reader(filename, "events");
+    reader.getEvent(theEvent);
+    vector<Pulse> pulses = reader.EventPulseConversion();
+    FindClusters(pulses, theEvent, true);
+    EventType evType = ClassifyEvent(pulses);
+    cout << "This event is of type: " << EvTypeToString(evType) << endl;
 }
-
 
 int AnalyzeFile(const string& filename)
 {
@@ -379,5 +349,35 @@ int AnalyzeFile(const string& filename)
     cout << OKGREEN << "End of file reached: analyzed " << theEvent << " events" << ENDC << endl;
     analyzer.WriteOutput();
     
+    return 0;
+}
+
+int DriftVelocity(const string& filename, const string& treename = "analyzed")
+{
+    DataReader reader(filename, treename);
+    
+    TH1D* ht = new TH1D("ht", "Drift Time", 100, 0, SAMPLES);
+    int theEvent = 0;
+    while(reader.nextEvent()){
+        auto& maxT = reader.getTimeMax();
+        for(int k = 0; k < PADS; k++){
+            if(reader.getPadStatus()[k] != 0){
+                ht->Fill(maxT[k]);
+            }
+        }
+        
+        theEvent++;
+        
+    }
+    ht->SetDirectory(gROOT);
+    ht->SetTitle("Drift Time;Time [sample];Counts");
+
+    
+    TCanvas* C = new TCanvas("C", "Drift_time", 800, 600);
+    C->SetFillStyle(4000);
+
+    ht->Draw("HIST");
+
+
     return 0;
 }
