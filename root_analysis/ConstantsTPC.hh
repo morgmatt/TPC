@@ -12,7 +12,7 @@
 #define    OKCYAN 	"\033[96m"
 #define    OKGREEN 	"\033[92m"
 #define    OKGREEN2 	"\033[1;32m"
-#define    WARNING 	"\033[93m"
+#define    WARN 	"\033[93m"
 #define    FAIL 		"\033[91m"
 #define    FAIL2 		"\033[1;31m"
 #define    ENDC 		"\033[0m"

@@ -1,10 +1,12 @@
 #include "ConstantsTPC.hh"
-#include "GlobalFunctions.hh"
+#include "Log.hh"
 #include "DataReader.hh"
 #include "WaveAnalyzer.hh"
 
 #include "DBSCAN.hh"
 #include "RANSAC.hh"
+
+Logger logger(LogLevel::INFO);
 
 void ShowEventWithClusters(vector<Pulse>& pulsesXY)
 {
@@ -91,32 +93,25 @@ void ShowEventWithClusters(vector<Pulse>& pulsesXY)
 
 void FindClusters(vector<Pulse>& pulses, int theEvent, bool plot)
 {
-        cout << HEADER << "====================================================================" << ENDC << endl;
-        cout << HEADER << "Analyzing Event " << theEvent << ENDC << endl;
-        cout << HEADER << "====================================================================" << ENDC << endl;
         // 1. Convert the event into a set of Pulses for the analysis
-        
-        cout << OKBLUE <<  "Conversion of tree entry into pulses" << ENDC << endl;
+        logger.info("Conversion of tree entry into pulses");
         vector<Pulse> pulsesCopy = pulses;
-        cout << OKBLUE << " > Found " << pulses.size() << " pulses" << ENDC << endl;
-        cout << HEADER << "====================================================================" << ENDC << endl;
-
+        logger.debug(" > Found " + to_string((int)pulses.size()) + " pulses" );
+        
         // 2. DBSCAN on two planes to first divide into clusters 
-        cout << OKCYAN << "Finding clusters with DBSCAN" << ENDC << endl;
+        logger.info("Finding clusters with DBSCAN")
         // DBScan on XY plane
         DBSCAN dbscan(3, 4, 0);
         int clusters = dbscan.Scan(pulses);
-        cout << OKCYAN << " > Found " << clusters << " clusters with XY scan" << ENDC << endl;
+        logger.debug(" > Found " + to_string(clusters) + " clusters with XY scan" );
 
         // DBScan on YZ plane --> Scan on pulsesCopy
         dbscan.changeParameters(5, 4, 1);
         int clusters2 = dbscan.Scan(pulsesCopy);
-        
-        cout << OKCYAN << " > Found " << clusters2 << " clusters with YZ scan" << ENDC << endl;
-        cout << HEADER << "====================================================================" << ENDC << endl;
-
+        logger.debug(" > Found " + to_string(clusters2) + " clusters with YZ scan" );
         // 3. Separate the alpha particles exploiting their uncorrelation in time
-        cout << OKBLUE "Separating pulses relative to alpha particle using DBSCAN on yz" << ENDC << endl;
+        logger.info("Separating pulses relative to alpha particle using DBSCAN on yz" );
+
         set<int> alphaClusters;      // set of indices of pulses which refer to alpha particle
         map<int, set<int>> xy_to_yz; // map xy cluster --> set of yz cluster indices
 
@@ -210,11 +205,10 @@ void FindClusters(vector<Pulse>& pulses, int theEvent, bool plot)
             }
         }
 
-        cout << OKBLUE << " > Found " << alphaPads << " pads possibly related to alpha event" << ENDC << endl;
-        cout << HEADER << "====================================================================" << ENDC << endl;
+        logger.debug(" > Found " + to_string(alphaPads) + " pads possibly related to alpha event");
 
         // 5. Extract Muon related Pulses to apply RANSAC and find multiple tracks
-        cout << OKCYAN << "Dividing multiple muon tracks with RANSAC" << ENDC << endl;
+        logger.info("Dividing multiple muon tracks with RANSAC");
         RANSAC ransac(5, 600, 10);
         vector<Pulse> muonPulses;
         vector<int> indexMap; // map for the muon Pulses: muonPulses[i] → pulses[indexMap[i]]
@@ -231,7 +225,7 @@ void FindClusters(vector<Pulse>& pulses, int theEvent, bool plot)
 
             int subtracks = ransac.MultipleTrackSearch(muonPulses);
 
-            cout << OKCYAN << " > Found " << subtracks << " subTracks for cluster #" << cl << ENDC << endl;
+            logger.debug(" > Found " + to_string(subtracks) + " subTracks for cluster #" + to_string(cl));
 
             // 6. Assign new clusterID for every track
             int currentID = 1; 
@@ -250,10 +244,7 @@ void FindClusters(vector<Pulse>& pulses, int theEvent, bool plot)
             }
         }
         
-        cout << OKGREEN << "====================================================================" << ENDC << endl;
-        cout << OKGREEN << "END OF CLUSTER SEARCH FOR EVENT " << theEvent << endl;
-        cout << OKGREEN << "====================================================================" << ENDC << endl;
-        
+        logger.header("END OF CLUSTER SEARCH")
         // now pulses[].clusterID should have:
         // -3 = unknown
         // -2 = noise
@@ -298,10 +289,13 @@ void SingleEvent(const string& filename, int theEvent)
 {
     DataReader reader(filename, "events");
     reader.getEvent(theEvent);
+
+    logger.header("Finding clusters for event " + to_string(theEvent));
+
     vector<Pulse> pulses = reader.EventPulseConversion();
     FindClusters(pulses, theEvent, true);
     EventType evType = ClassifyEvent(pulses);
-    cout << "This event is of type: " << EvTypeToString(evType) << endl;
+    logger.info("This event is of type: " + EvTypeToString(evType));
 }
 
 int AnalyzeFile(const string& filename)
