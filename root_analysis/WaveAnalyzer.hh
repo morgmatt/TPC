@@ -96,7 +96,7 @@ public:
     // - SetPadStatus() method sets the pad status for each pad
     // - SetClusters() method sets the cluster ID for each pad
         // these two methods just copy the values from the input arrays to work with them internally in a more secure way
-        // - AnalyzeEvent() core method that analyzes the waveform data for a given event, extracting features such as amplitude, time, baseline, and integral
+    // - AnalyzeEvent() core method that analyzes the waveform data for a given event, extracting features such as amplitude, time, baseline, and integral
     // - WriteOutput() method writes the TTree to the TFile   
     WaveAnalyzer(const string& filename); // constructor
     ~WaveAnalyzer(); // destructor

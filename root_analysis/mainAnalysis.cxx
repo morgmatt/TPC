@@ -6,6 +6,13 @@
 #include "DBSCAN.hh"
 #include "RANSAC.hh"
 
+// AnalyzeFile(filename) and SingleEvent(filename, event) (already plotting) are the main entry points for processing data files.
+    // they both call FindClusters() and ClassifyEvent() 
+    // - FindClusters() groups pulses into clusters and if bool shows a plot using ShowEventWithClusters()
+    // - ClassifyEvent() determines the event type based on clusters.
+
+// DriftVelocity() is only run if explicitly called
+
 Logger logger(LogLevel::INFO);
 
 void ShowEventWithClusters(vector<Pulse>& pulsesXY)
