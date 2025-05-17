@@ -61,6 +61,19 @@ void FillFitVector(bool sat, vector<double>& amp, vector<double>& time, vector<d
 class WaveAnalyzer
 {
 private:
+    // The class mantains pointers to a ROOT TFile and TTree
+    // The TTree contains the analyzed data
+    // The TFile is created in the constructor and closed in the destructor
+    // The TTree contains the following branches:
+    // - evID: event ID
+    // - eventType: type of event (0 = no event, 1 = signal, 2 = noise)
+    // - padStatus: status of each pad (0 = inactive, 1 = active, 2 = saturated)
+    // - clusterID: ID of the cluster for each pad
+    // - baseline: a straight line (0 = offset, 1 = slope) so we can correct for both a constant offset and a slow drift for each pad .
+    // - maxA: maximum amplitude of each pad
+    // - maxT: time of maximum amplitude for each pad
+    // - integral: integral of each pad
+    // These are arrays to store and handle efficiently the data for all pads in a single event
     TFile* _file;
     TTree* _tree;
     Logger _logger;
@@ -76,8 +89,17 @@ private:
     
 
 public:
-    WaveAnalyzer(const string& filename);
-    ~WaveAnalyzer();
+    // Constructor and destructor
+    // The constructor takes a filename as input and creates the TFile and TTree
+    // The destructor closes the TFile
+    // - ResetOutput() method clear or initializes the output data for a new event
+    // - SetPadStatus() method sets the pad status for each pad
+    // - SetClusters() method sets the cluster ID for each pad
+        // these two methods just copy the values from the input arrays to work with them internally in a more secure way
+        // - AnalyzeEvent() core method that analyzes the waveform data for a given event, extracting features such as amplitude, time, baseline, and integral
+    // - WriteOutput() method writes the TTree to the TFile   
+    WaveAnalyzer(const string& filename); // constructor
+    ~WaveAnalyzer(); // destructor
 
     void ResetOutput();
     void SetPadStatus(const int pS[PADS]);
