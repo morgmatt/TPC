@@ -10,7 +10,7 @@
 
 using namespace std;
 
-class DBSCAN
+class DBSCAN // Density-Based Spatial Clustering of Applications with Noise
 {
 private:
     double _eps;

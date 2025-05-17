@@ -18,6 +18,10 @@ enum class TreeFormat
 
 // DATA READER CLASS
 // Now it handles both analyzed and basic wf trees
+
+// This class reads the data from the ROOT file. 
+// EventPulseConversion() converts the data into one flat vector of Pulse objects. 
+
 class DataReader
 {
 private:
@@ -29,7 +33,7 @@ private:
     //Branches
     int _evID;
     int _evType;
-    double _waveform[PADS][SAMPLES];
+    double _waveform[PADS][SAMPLES]; 
     double _maxA[PADS];
     double _maxT[PADS];
     int _padStatus[PADS];
@@ -191,7 +195,7 @@ const int (&DataReader::getClusters() const)[PADS]
     return _clusterID;
 }
 
-vector<Pulse> DataReader::EventPulseConversion()
+vector<Pulse> DataReader::EventPulseConversion() // works with all pads simultaneously
 {
     vector<Pulse> pulses;
     
@@ -203,8 +207,8 @@ vector<Pulse> DataReader::EventPulseConversion()
         pulse.ypad = YFrompad(k);
         pulse.time = _maxT[k];
         pulse.amplitude = _maxA[k];
-        pulse.clusterID = -1;
-        pulse.visited = false;
+        pulse.clusterID = -1;           // useful for clustering algorithms
+        pulse.visited = false;          //used for clustering algorithms
 
         pulse.integral = 0;
         pulse.baseline = 0;

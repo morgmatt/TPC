@@ -22,7 +22,7 @@ constexpr double V_DRIFT = 1.0; //cm/ns
 
 
 //STRUCTURES FOR THE DATA ANALYSIS
-struct Pulse
+struct Pulse // one for each pad of a specific event
 {
     int xpad;
     int ypad;
@@ -30,7 +30,16 @@ struct Pulse
     double amplitude;
     double integral;
     double baseline;
-    int flag;
+    int flag;             // why don't we call it status?
+};
+{
+    int xpad;
+    int ypad;
+    double time;
+    double amplitude;
+    double integral;
+    double baseline;
+    int flag;             // why don't we call it status?
     int clusterID = -1;
     bool visited = false;
 };
