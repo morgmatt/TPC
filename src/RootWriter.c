@@ -72,8 +72,8 @@ void RootWriter::AddEvent(int ev, const double val[n::pads][n::samples])
 void RootWriter::IdentifyPadStatus(const double waveforms[n::pads][n::samples])
 {
     int margin_max_position = 3;
-    double threshold_amplitude = 14;
-    double threshold_saturation = 3970;
+    double threshold_amplitude = 10;
+    double threshold_saturation = 4000;
     
     vector<double> valid_amp;
 
@@ -108,8 +108,8 @@ void RootWriter::IdentifyPadStatus(const double waveforms[n::pads][n::samples])
             if(abs(valid_amp[s] - max_value) < 1) saturation_count++;
         }
 
-        if(saturation_count > 3 && saturation_count < 100 && max_value > threshold_saturation) is_saturated = true;
-        if(saturation_count >= 100) is_noisy = true;
+        if(saturation_count > 3 && saturation_count < 400 && max_value > threshold_saturation) is_saturated = true;
+        if(saturation_count >= 400) is_noisy = true;
         if(max_value - min_value < threshold_amplitude) is_noisy = true;
         if(max_index < margin_max_position || max_index > valid_amp.size() - margin_max_position) is_noisy = true;
 

@@ -98,7 +98,8 @@ int main(int argc, char **argv) {
 
    scan();
    cout << "Scan of the file completed..." << endl;
-
+   SinglePassEventLoop();
+   cout << "Writing in root file finished..." << endl;
    maxev = -1;
    prevmaxev = -1;
    paramInit();

@@ -289,6 +289,7 @@ void scan() {
    cout << "Events in the file : " << eventPos.size() << endl;
    cout << "First events positions are : " << eventPos[0] << " " << eventPos[1] << " " << eventPos[2] << " " << eventPos[3] << endl;
 
+      /*
    // Load classes
 // DAQ daq;
    daq.loadDAQ();
@@ -331,6 +332,7 @@ void scan() {
    }
    //Closing ROOT file
    writer.Close();
+   */
 }
 
 /********************************************************************************/
@@ -764,7 +766,8 @@ int WriteEvent(int ev0, RootWriter& writer) {
    int ev = ev0; 
    //int ev = ev0 + firstEv -1; // to handle files with subscript =! 0
    if(ev0 % 1000 == 0) cout << "Event ev = " << ev << endl;
- 
+   //Initialize datum context
+   DatumContext_Init(&dc, param.sample_index_offset_zs);
    // decodeEvent
    unsigned short datum;
    int err;
@@ -883,4 +886,90 @@ int WriteEvent(int ev0, RootWriter& writer) {
    if (ev0 % 1000 == 0) cout << "Active pads -> " << active_pads << endl;
    
    return ret;
+}
+
+void SinglePassEventLoop() {
+    //ROOT writer initialization
+   std::string root_folder = "../root_data/";
+   std::string root_extension = ".root";
+   std::string input_filename = param.inp_file;
+   size_t dot_pos = input_filename.rfind('.');
+   if (dot_pos != std::string::npos) {
+      input_filename = input_filename.substr(0, dot_pos);  // Remove extension from the file
+   }
+   std::string root_output_name = root_folder + input_filename + root_extension; //Output file name
+   RootWriter writer(root_output_name);
+
+    // Initialize DAQ, mapping, pads
+    DAQ daq; 
+    Mapping T2K; 
+    Pads padPlane;
+    daq.loadDAQ();
+    T2K.loadMapping();
+    padPlane.loadPadPlane(daq, T2K);
+
+    // Initialize decoder and features
+    param.sample_index_offset_zs = 4;
+    DatumContext_Init(&dc, param.sample_index_offset_zs);
+    Features_Clear(&fea);
+    fseek(param.fsrc, 0, SEEK_SET);
+
+    // Waveform buffer
+    bool inEvent = false;
+    uint32_t currEv = 0;
+
+    unsigned short datum;
+    while (fread(&datum, sizeof(datum), 1, param.fsrc) == 1) {
+        fea.TotalFileByteRead += sizeof(unsigned short);
+        int err = Datum_Decode(&dc, datum);
+        if (err < 0) {
+            fprintf(stderr, "Decoder error: %s\n", dc.ErrorString);
+            break;
+        }
+        Features_Update(&fea, &param, &dc);
+        if (!dc.isItemComplete) continue;
+        
+        if (dc.isItemComplete) {
+    if (dc.ItemType == IT_START_OF_EVENT && dc.SourceType == SRC_TYPE_BACK_END) {
+        if (inEvent) {
+            // save the event once the previous is finished
+            int active = 0;
+            for (int p = 0; p < n::pads; ++p) {
+                int cnt = 0;
+                for (int s = 0; s < n::samples; ++s) {
+                    if (ADCvsTIME[p][s] != 0 && ++cnt > 4) { active++; break; }
+                }
+            }
+            
+            if (currEv % 1000 == 0) cout << "Active pads -> " << active << endl;
+            writer.AddEvent(currEv, ADCvsTIME);
+        }
+        // begin new event
+        inEvent = true;
+        currEv = dc.EventNumber;
+        if(currEv % 1000 == 0) cout << "Writing ev num: " << currEv << endl;
+        memset(ADCvsTIME, 0, sizeof(ADCvsTIME));
+    }
+    else if (dc.ItemType == IT_ADC_SAMPLE && inEvent) {
+      if (dc.ChannelIndex!=15 && 
+                   dc.ChannelIndex!=28 &&
+		             dc.ChannelIndex!=53 && 
+		             dc.ChannelIndex!=66 && 
+		             dc.ChannelIndex >2  && 
+		             dc.ChannelIndex <79) {
+        int c = dc.ChannelIndex;
+        int a = dc.AbsoluteSampleIndex;
+        if (c >= 0 && c < geom::nPadx * geom::nPady && a >= 0 && a < n::samples) {
+            int x = T2K.i(dc.CardIndex, dc.ChipIndex, daq.connector(c));
+            int y = T2K.j(dc.CardIndex, dc.ChipIndex, daq.connector(c));
+            int k = padNum(x, y);
+            if (k >= 0 && k < n::pads)
+                ADCvsTIME[k][a] = dc.AdcSample;
+        }
+      }
+    }
+}
+    }
+    writer.Close();
+    printf("Single-pass processing finished.\n");
 }
