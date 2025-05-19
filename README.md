@@ -35,10 +35,15 @@ Now the ROOT file is generated in root_data.
 
 It is a function inside VisualizeEvent.cxx internally generates the analyzed.root file containing the output of the wave analysis per event.
 
-To see the plots with the clustering done for a single event (in this case event number 37) we can do
+To see the plots with the clustering done for a single event (in this case event number 37):
 
 - SingleEvent("../root_data/R2025_05_13-20_02_17-000.root",37)
 
+To see the histogram of all drift times for an event:
+
+- DriftVelocity("../root_data/R2025_05_13-19_45_57-000.root"); 
+   // but make sure the ROOT file has the "analyzed" (baseline corected) TTree
+   
 ### GRAPHICS ###
 The graphics (and might be the analysis) is handled by the drawpad.py
 code which is called from main C code. The latter being essentially

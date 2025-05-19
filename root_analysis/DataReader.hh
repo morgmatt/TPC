@@ -47,8 +47,8 @@ private:
 
     TreeFormat detectFormat(const string& treename)
     {
-        if (treename == "analyzed") return TreeFormat::Analyzed;
-        else if (treename == "events") return TreeFormat::Basic;
+        if (treename == "analyzed") return TreeFormat::Analyzed; // with extra branches like clusters, integrals, baselines, etc.
+        else if (treename == "events") return TreeFormat::Basic; // with only the basic branches: evID, waveforms, max amplitude, max time, pad status
         else {
             _logger.error( "Tree format not recognized [" + treename + "] (press a key...)" );
             cin.get();
