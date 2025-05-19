@@ -17,7 +17,7 @@ constexpr int PADS = NPAD_X * NPAD_Y;
 
 constexpr double PAD_WIDTH = 1.0; //cm
 constexpr double PAD_HEIGHT = 1.0; //cm
-constexpr double SAMPLING_TIME = 1.0; //ns
+constexpr double SAMPLING_TIME = 40.0; //ns
 constexpr double V_DRIFT = 1.0; //cm/ns
 
 

@@ -63,6 +63,7 @@ public:
     bool getEvent(int ev);
     bool nextEvent();
     double getSample(int pad, int t) const;
+    int getEventType();
     const double (&getWaveforms() const)[PADS][SAMPLES];
     const double (&getAmplitudeMax() const)[PADS];
     const double (&getTimeMax() const)[PADS];
@@ -175,6 +176,10 @@ const int (&DataReader::getPadStatus() const)[PADS]
     return _padStatus;
 }
 
+int DataReader::getEventType()
+{
+    return _evType;
+}
 const double (&DataReader::getIntegrals() const)[PADS]
 {
     if (_format != TreeFormat::Analyzed) {
