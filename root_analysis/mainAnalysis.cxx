@@ -391,35 +391,36 @@ int AnalyzeFile(const string& filename)
     return 0;
 }
 
-int DriftVelocity(const string& filename, const string& treename = "analyzed")
+int DriftVelocity(const string& filename, const string& treename = "analyzed") //default argument for DataReader used afterwards
 {
-    logger.setLevel(LogLevel::WARNING);
-    DataReader reader(filename, treename);
+    logger.setLevel(LogLevel::WARNING);  // Sets the logger to only print warnings or more severe messages(not info/debug)
+    DataReader reader(filename, treename); // Opens the specified ROOT file and "analyzed" tree [creates an object (reader()) of the DataReader class, calling its constructor with filename and treename as arguments. reader() is an instance of DataReader, not a function]
     
-    TH1D* ht = new TH1D("ht", "Drift Time", 100, 0, SAMPLES);
+    TH1D* ht = new TH1D("ht", "Drift Time", 100, 0, SAMPLES); // Creates a 1D histogram of the (distribution of) drift times (read from the TTree) with 100 bins, covering the range from 0 to the number of samples per waveform. ht = in ter nal name IN ROOT
     int theEvent = 0;
-    while(reader.nextEvent()){
+    while(reader.nextEvent()){  // Loops over all the events
         auto& maxT = reader.getTimeMax();
-        for(int k = 0; k < PADS; k++){
-            if(reader.getPadStatus()[k] != 0){
-                ht->Fill(maxT[k]);
+        for(int k = 0; k < PADS; k++){  // (for each event) loops over all the pads
+            if(reader.getPadStatus()[k] != 0){ //If active
+                ht->Fill(maxT[k]); // Fills the histogram with the drift time of the pad 
+
             }
         }
         
         theEvent++;
         
     }
-    ht->SetDirectory(gROOT);
-    ht->SetTitle("Drift Time;Time [sample];Counts");
+    ht->SetDirectory(gROOT); // Makes sure the histogram is managed by ROOT
+    ht->SetTitle("Drift Time;Time [sample];Counts"); // Sets axis labels
 
     
-    TCanvas* C = new TCanvas("C", "Drift_time", 800, 600);
-    C->SetFillStyle(4000);
+    TCanvas* C = new TCanvas("C", "Drift_time", 800, 600); // Creates a canvas window for drawing
+    C->SetFillStyle(4000); // fill style of the canvas background: no fill 
 
-    ht->Draw("HIST");
+    ht->Draw("HIST"); // with no specification of the event in the histogram
 
 
-    return 0;
+    return 0; // To indicate successful execution (reader object destructed automatically)
 }
 
 void AnalyzeAllFiles() {
