@@ -31,15 +31,6 @@ struct Pulse // one for each pad of a specific event
     double integral;
     double baseline;
     int flag;             // why don't we call it status?
-};
-{
-    int xpad;
-    int ypad;
-    double time;
-    double amplitude;
-    double integral;
-    double baseline;
-    int flag;             // why don't we call it status?
     int clusterID = -1;
     bool visited = false;
 };

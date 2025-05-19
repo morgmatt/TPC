@@ -312,7 +312,18 @@ int AnalyzeFile(const string& filename)
     logger.setLevel(LogLevel::WARNING);
     //Initialize the reader and the analyzer
     DataReader reader(filename, "events");
-    WaveAnalyzer analyzer("analyzed.root");
+
+    
+    string root_folder = "../root_data/";
+    string ana_folder = "analyzed/";
+    size_t dot_pos = filename.rfind('R');
+    string base_filename;
+    if (dot_pos != string::npos) {
+      base_filename = filename.substr(dot_pos, 100);  // Finde true file name
+    }
+    string root_output_name = root_folder + ana_folder + base_filename; //Output file name
+
+    WaveAnalyzer analyzer(root_output_name);
 
     //Cycle over the events
     int theEvent = 0;
@@ -367,11 +378,11 @@ int AnalyzeFile(const string& filename)
     logger.warning("End of file reached: analyzed " + to_string(theEvent) + " events");
     logger.warning(string("Collected a total of: \n")
                             + OKCYAN + "====================================================================\n"
-                            + "Noise Only : \t" + to_string(types[0]) + "\n"
-                            + "Alpha Only : \t" + to_string(types[1]) + "\n"
-                            + "Single Track Only : \t" + to_string(types[2]) + "\n"
-                            + "Multiple Track Only : \t" + to_string(types[3]) + "\n"
-                            + "Alpha & Track : \t" + to_string(types[4]) + "\n"
+                            + "Noise Only : \t\t\t" + to_string(types[0]) + "\n"
+                            + "Alpha Only : \t\t\t" + to_string(types[1]) + "\n"
+                            + "Single Track Only : \t\t" + to_string(types[2]) + "\n"
+                            + "Multiple Track Only : \t\t" + to_string(types[3]) + "\n"
+                            + "Alpha & Track : \t\t" + to_string(types[4]) + "\n"
                             + "Alpha & Multiple Track : \t" + to_string(types[5]) + "\n"   
                             + "===================================================================="       
             );
@@ -409,4 +420,21 @@ int DriftVelocity(const string& filename, const string& treename = "analyzed")
 
 
     return 0;
+}
+
+void AnalyzeAllFiles() {
+    const string& folder = "../root_data";
+    void *dir = gSystem->OpenDirectory(folder.c_str());
+    const char *entry;
+
+    while ((entry = gSystem->GetDirEntry(dir))) {
+        string fname(entry);
+        if (fname.size() > 5 && fname.substr(fname.size() - 5) == ".root") {
+            string fullpath = folder + "/" + fname;
+            cout << "=== Processing file: " << fullpath << " ===" << endl;
+            AnalyzeFile(fullpath);
+        }
+    }
+
+    gSystem->FreeDirectory(dir);
 }
