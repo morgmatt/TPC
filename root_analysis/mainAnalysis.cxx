@@ -308,6 +308,7 @@ void SingleEvent(const string& filename, int theEvent)
 }
 
 int AnalyzeFile(const string& filename)
+// Creates the "analyzed" TTree of my ROOT file outputting it in a different path 
 {
     logger.setLevel(LogLevel::WARNING);
     //Initialize the reader and the analyzer
@@ -323,12 +324,12 @@ int AnalyzeFile(const string& filename)
     }
     string root_output_name = root_folder + ana_folder + base_filename; //Output file name
 
-    WaveAnalyzer analyzer(root_output_name);
+    WaveAnalyzer analyzer(root_output_name); // (start of) the construction of analyzer object of WaveAnalyzer. It is constructed with the output file name where the analyzed TTree will be written:
 
     //Cycle over the events
     int theEvent = 0;
     int types[6] = {};
-    while (reader.nextEvent()) {
+    while (reader.nextEvent()) { // for each event in the input file
 
         // Reset the anlyzer
         analyzer.ResetOutput();
@@ -340,6 +341,7 @@ int AnalyzeFile(const string& filename)
         int eventTypeInt = static_cast<int>(evType);
         types[eventTypeInt]++;
         
+        // prepares the necessary arrays (branches) to create the "analyzer" TTree
         int clusters[PADS] = {};
         int padStatus[PADS] = {};
         for(auto p : pulses){
@@ -352,9 +354,9 @@ int AnalyzeFile(const string& filename)
         pulses.clear();
 
         //Get the waveforms
-        auto& wf = reader.getWaveforms();
+        auto& wf = reader.getWaveforms(); // returns a re fe rence to the 2D array containing the raw waveform data for all pads and all time samples for the current event: double _waveform[PADS][SAMPLES];
         
-        //Proceed with the analysis
+        //Proceed with the analysis filling the internal arrays in the WaveAnalyzer object
         analyzer.SetClusters(clusters);
         analyzer.SetPadStatus(padStatus);
         analyzer.AnalyzeEvent(theEvent, eventTypeInt, wf);
@@ -386,7 +388,7 @@ int AnalyzeFile(const string& filename)
                             + "Alpha & Multiple Track : \t" + to_string(types[5]) + "\n"   
                             + "===================================================================="       
             );
-    analyzer.WriteOutput();
+    analyzer.WriteOutput(); // writes all the accumulated data into the output ROOT file as a TTree named "analyzed".
     
     return 0;
 }
