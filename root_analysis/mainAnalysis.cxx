@@ -341,7 +341,7 @@ int AnalyzeFile(const string& filename)
         int eventTypeInt = static_cast<int>(evType);
         types[eventTypeInt]++;
         
-        // prepares the necessary arrays (branches) to create the "analyzer" TTree
+        // prepares the necessary arrays in the Waveanalyzer analyzer object that will become the branches of the "analyzer" TTree
         int clusters[PADS] = {};
         int padStatus[PADS] = {};
         for(auto p : pulses){
@@ -388,7 +388,7 @@ int AnalyzeFile(const string& filename)
                             + "Alpha & Multiple Track : \t" + to_string(types[5]) + "\n"   
                             + "===================================================================="       
             );
-    analyzer.WriteOutput(); // writes all the accumulated data into the output ROOT file as a TTree named "analyzed".
+    analyzer.WriteOutput(); // writes all the accumulated data into the output ROOT file in a TTree named "analyzed".
     
     return 0;
 }
