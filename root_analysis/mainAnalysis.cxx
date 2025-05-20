@@ -398,15 +398,15 @@ int DriftVelocity(const string& filename, const string& treename = "analyzed") /
     logger.setLevel(LogLevel::WARNING);  // Sets the logger to only print warnings or more severe messages(not info/debug)
     DataReader reader(filename, treename); // Opens the specified ROOT file and "analyzed" tree [creates an object (reader()) of the DataReader class, calling its constructor with filename and treename as arguments. reader() is an instance of DataReader, not a function]
     
-    TH1D* ht = new TH1D("ht", "Drift Time", SAMPLES, 0, SAMPLES); // Creates a 1D histogram of the (distribution of) drift times (read from the TTree) with #bins=#samples, covering the range from 0 to the number of samples per waveform. ht = in ter nal name IN ROOT
+    TH1D* ht = new TH1D("ht", "Drift Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME); // Creates a 1D histogram of the (distribution of) drift times (read from the TTree) with #bins=#samples, covering the range from 0 to the number of samples per waveform. ht = in ter nal name IN ROOT
     int theEvent = 0;
     while(reader.nextEvent()){  // Loops over all the events
         if(reader.getEventType() < 2) continue; //Skip events that do not contain tracks
         auto& maxT = reader.getTimeMax();
+        auto& clustID = reader.getClusters();
         for(int k = 0; k < PADS; k++){  // (for each event) loops over all the pads
-            if(reader.getClusters()[k] > 0){ //If active and in a track
+            if(clustID[k] > 0){ //If active and in a track
                 ht->Fill(TimeFromSample(maxT[k])); // Fills the histogram with the drift time of the pad 
-
             }
         }
         
@@ -447,7 +447,7 @@ int DLCgain(const string& filename, const string& treename = "analyzed") //defau
         
     }
     hq->SetDirectory(gROOT); // Makes sure the histogram is managed by ROOT
-    hq->SetTitle("Drift Time - cosmic rays;Time [ns];Counts"); // Sets axis labels (cosmic rays since tracks-only)
+    hq->SetTitle("Charge distribution;Max Amplitude [ADC cts];Counts"); // Sets axis labels (cosmic rays since tracks-only)
 
     
     TCanvas* C = new TCanvas("C", "Drift_time", 800, 600); // Creates a canvas window for drawing
