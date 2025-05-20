@@ -395,7 +395,7 @@ int AnalyzeFile(const string& filename)
 
 int DriftVelocity(const string& filename, const string& treename = "analyzed") //default argument for DataReader used afterwards
 {
-    logger.setLevel(LogLevel::DEBUG);  // Sets the logger to only print warnings or more severe messages(not info/debug)
+    logger.setLevel(LogLevel::WARNING);  // Sets the logger to only print warnings or more severe messages(not info/debug)
     DataReader reader(filename, treename); // Opens the specified ROOT file and "analyzed" tree [creates an object (reader()) of the DataReader class, calling its constructor with filename and treename as arguments. reader() is an instance of DataReader, not a function]
     
     TH1D* ht = new TH1D("ht", "Drift Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME); // Creates a 1D histogram of the (distribution of) drift times (read from the TTree) with #bins=#samples, covering the range from 0 to the number of samples per waveform. ht = in ter nal name IN ROOT
@@ -404,7 +404,7 @@ int DriftVelocity(const string& filename, const string& treename = "analyzed") /
 
     int theEvent = 0;
     while(reader.nextEvent()){  // Loops over all the events
-        if(reader.getEventType() != 2 && reader.getEventType() != 4) continue; //Keep only evs with a single good track
+        if(reader.getEventType() < 2) continue; //Keep only evs with a single good track
         
         logger.header("Analyzing event " + to_string(theEvent) + " of type " + to_string(reader.getEventType()));
 
@@ -422,7 +422,7 @@ int DriftVelocity(const string& filename, const string& treename = "analyzed") /
 
         
         for(const auto& [cl_id, indices] : clust_to_indices){
-            logger.debug("> Added clusterID " + to_string(id) + " to the map");
+            logger.debug("> Added clusterID " + to_string(cl_id) + " to the map");
             for(int idx : indices){
                 if(YFrompad(idx)>=30) {
                     bad_clusters.push_back(cl_id);
@@ -446,6 +446,8 @@ int DriftVelocity(const string& filename, const string& treename = "analyzed") /
 
             logger.debug("> Maximum y reached " + to_string(max_ypad));
             logger.debug("> Minimum y reached " + to_string(min_ypad));
+            if(min_ypad == 0) continue; 
+            
             double t_miny = 510., t_maxy = 510.;
 
             for(int idx : indices){
@@ -472,7 +474,7 @@ int DriftVelocity(const string& filename, const string& treename = "analyzed") /
         
         logger.header("END of event " + to_string(theEvent));
         theEvent++;
-        if(theEvent == 10) break;
+        //if(theEvent == 10) break;
     }
 
     ht->SetDirectory(gROOT); // Makes sure the histogram is managed by ROOT
