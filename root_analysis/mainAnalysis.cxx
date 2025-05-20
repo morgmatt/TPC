@@ -426,6 +426,43 @@ int DriftVelocity(const string& filename, const string& treename = "analyzed") /
     return 0; // To indicate successful execution (reader object destructed automatically)
 }
 
+int DLCgain(const string& filename, const string& treename = "analyzed") //default argument for DataReader used afterwards
+{
+    logger.setLevel(LogLevel::WARNING);  // Sets the logger to only print warnings or more severe messages(not info/debug)
+    DataReader reader(filename, treename); // Opens the specified ROOT file and "analyzed" tree [creates an object (reader()) of the DataReader class, calling its constructor with filename and treename as arguments. reader() is an instance of DataReader, not a function]
+    
+    TH1D* hq = new TH1D("hq", "Charge", 2000, 0, 2000); 
+    int theEvent = 0;
+    while(reader.nextEvent()){  // Loops over all the events
+        if(reader.getEventType() < 2) continue; //Skip events that do not contain tracks
+        auto& maxQ = reader.getAmplitudeMax();
+        for(int k = 0; k < PADS; k++){  // (for each event) loops over all the pads
+            if(reader.getClusters()[k] > 0){ //If active and in a track
+                hq->Fill(maxQ[k]); // Fills the histogram with the drift time of the pad 
+
+            }
+        }
+        
+        theEvent++;
+        
+    }
+    hq->SetDirectory(gROOT); // Makes sure the histogram is managed by ROOT
+    hq->SetTitle("Drift Time - cosmic rays;Time [ns];Counts"); // Sets axis labels (cosmic rays since tracks-only)
+
+    
+    TCanvas* C = new TCanvas("C", "Drift_time", 800, 600); // Creates a canvas window for drawing
+    C->SetFillStyle(4000); // fill style of the canvas background: no fill 
+
+    hq->Draw("HIST"); // with no specification of the event in the histogram
+
+
+    return 0; // To indicate successful execution (reader object destructed automatically)
+}
+
+
+
+
+
 void AnalyzeAllFiles() {
     const string& folder = "../root_data";
     void *dir = gSystem->OpenDirectory(folder.c_str());
