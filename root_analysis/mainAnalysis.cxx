@@ -395,36 +395,107 @@ int AnalyzeFile(const string& filename)
 
 int DriftVelocity(const string& filename, const string& treename = "analyzed") //default argument for DataReader used afterwards
 {
-    logger.setLevel(LogLevel::WARNING);  // Sets the logger to only print warnings or more severe messages(not info/debug)
+    logger.setLevel(LogLevel::DEBUG);  // Sets the logger to only print warnings or more severe messages(not info/debug)
     DataReader reader(filename, treename); // Opens the specified ROOT file and "analyzed" tree [creates an object (reader()) of the DataReader class, calling its constructor with filename and treename as arguments. reader() is an instance of DataReader, not a function]
     
     TH1D* ht = new TH1D("ht", "Drift Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME); // Creates a 1D histogram of the (distribution of) drift times (read from the TTree) with #bins=#samples, covering the range from 0 to the number of samples per waveform. ht = in ter nal name IN ROOT
+    TH1D* ht_anode = new TH1D("h_anode", "Anode Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME);
+    TH1D* ht_cathode = new TH1D("h_cathode", "Cathode Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME);
+
     int theEvent = 0;
     while(reader.nextEvent()){  // Loops over all the events
-        if(reader.getEventType() < 2) continue; //Skip events that do not contain tracks
+        if(reader.getEventType() != 2 && reader.getEventType() != 4) continue; //Keep only evs with a single good track
+        
+        logger.header("Analyzing event " + to_string(theEvent) + " of type " + to_string(reader.getEventType()));
+
         auto& maxT = reader.getTimeMax();
+        map<int, vector<int>> clust_to_indices;
+        vector<int> bad_clusters;
+
+        logger.info("Initializing map clusterID to Pad indices and selecting good clusters");
         auto& clustID = reader.getClusters();
+        for(int k = 0; k < PADS; ++k){
+            int id = clustID[k];
+            if(id < 1) continue;
+            clust_to_indices[id].push_back(k);
+        }
+
+        
+        for(const auto& [cl_id, indices] : clust_to_indices){
+            logger.debug("> Added clusterID " + to_string(id) + " to the map");
+            for(int idx : indices){
+                if(YFrompad(idx)>=30) {
+                    bad_clusters.push_back(cl_id);
+                    logger.debug("> clusterID " + to_string(cl_id) + " hits the top of the chamber: removed");
+                    break;
+                }
+            }
+        }
+
+        logger.info("Finding time of cathode or anode for good clusters");
+        for(const auto& [cl_id, indices] : clust_to_indices){
+            if(count(bad_clusters.begin(), bad_clusters.end(), cl_id) > 0) continue;
+
+            logger.debug("> Analyzing cluster " + to_string(cl_id));
+            int min_ypad = 32;
+            int max_ypad = 0; 
+            for(int idx : indices){
+                if(YFrompad(idx)> max_ypad)max_ypad = YFrompad(idx);
+                if(YFrompad(idx)< min_ypad) min_ypad = YFrompad(idx);
+            }
+
+            logger.debug("> Maximum y reached " + to_string(max_ypad));
+            logger.debug("> Minimum y reached " + to_string(min_ypad));
+            double t_miny = 510., t_maxy = 510.;
+
+            for(int idx : indices){
+                if(YFrompad(idx) == min_ypad && maxT[idx] < t_miny) t_miny = maxT[idx]; 
+                if(YFrompad(idx) == max_ypad && maxT[idx] < t_maxy) t_maxy = maxT[idx]; 
+            }
+            logger.debug("> Time of y_max is " + to_string(t_maxy));
+            logger.debug("> Time of y_min is " + to_string(t_miny));
+            if(t_miny < t_maxy){
+                ht_cathode->Fill(TimeFromSample(t_maxy));
+                logger.info("Adding to cathode times the value t = " + to_string(t_maxy));
+            } 
+            else{
+                ht_anode->Fill(TimeFromSample(t_maxy));
+                logger.info("Adding to anode times the value t = " + to_string(t_maxy));
+            } 
+        }
+        
         for(int k = 0; k < PADS; k++){  // (for each event) loops over all the pads
             if(clustID[k] > 0){ //If active and in a track
                 ht->Fill(TimeFromSample(maxT[k])); // Fills the histogram with the drift time of the pad 
             }
         }
         
+        logger.header("END of event " + to_string(theEvent));
         theEvent++;
-        
+        if(theEvent == 10) break;
     }
+
     ht->SetDirectory(gROOT); // Makes sure the histogram is managed by ROOT
+    ht_cathode->SetDirectory(gROOT);
+    ht_anode->SetDirectory(gROOT);
     ht->SetTitle("Drift Time - cosmic rays;Time [ns];Counts"); // Sets axis labels (cosmic rays since tracks-only)
+    ht_anode->SetLineColor(kRed);
+    ht_cathode->SetLineColor(kGreen+3);
 
     
     TCanvas* C = new TCanvas("C", "Drift_time", 800, 600); // Creates a canvas window for drawing
     C->SetFillStyle(4000); // fill style of the canvas background: no fill 
 
-    ht->Draw("HIST"); // with no specification of the event in the histogram
-
+    ht->Draw("HIST"); 
+    ht_anode->Draw("same");
+    ht_cathode->Draw("same");
 
     return 0; // To indicate successful execution (reader object destructed automatically)
 }
+
+
+
+
 
 int DLCgain(const string& filename, const string& treename = "analyzed") //default argument for DataReader used afterwards
 {
