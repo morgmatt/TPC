@@ -19,9 +19,9 @@ To compile the project go to the monitor/ folder and modify lines 16-17 of the M
 - [make clean]
 - [make]
 
-The executable is T2KMonitor in the bin/ folder: run it from there
-- [cd bin]
-- [./T2KMonitor   -i   ../data/folder/     data_file_name.aqs]
+The executable is T2KMonitor in the bin/ folder: run it from there (--no-pydraw option to suppress the Python plot for each event of the file)
+- [cd ../bin]
+- [./T2KMonitor   -i   ../data/folder/     data_file_name.aqs --no-pydraw]
 
 Otherwise, use the run.sh simple script.
 
@@ -32,6 +32,8 @@ Now the ROOT file is generated in root_data.
 - .L mainAnalysis.cxx
 - .L VisualizeEvent.cxx
 - AnalyzeFile("../root_data/R2025_04_01-18_55_07-000.root") 
+or
+- AnalyzeAllFiles(); --> caution with the condition with the prefix for the day of the data!
 
 It is a function inside VisualizeEvent.cxx internally generates the analyzed.root file containing the output of the wave analysis per event.
 

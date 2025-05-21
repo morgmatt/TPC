@@ -113,7 +113,7 @@ void FindClusters(vector<Pulse>& pulses, int theEvent, bool plot)
         logger.debug(" > Found " + to_string(clusters) + " clusters with XY scan" );
 
         // DBScan on YZ plane --> Scan on pulsesCopy
-        dbscan.changeParameters(5, 4, 1);
+        dbscan.changeParameters(5, 4, 2);
         int clusters2 = dbscan.Scan(pulsesCopy);
         logger.debug(" > Found " + to_string(clusters2) + " clusters with YZ scan" );
         // 3. Separate the alpha particles exploiting their uncorrelation in time
@@ -406,7 +406,8 @@ void AnalyzeAllFiles() {
 
     while ((entry = gSystem->GetDirEntry(dir))) {
         string fname(entry);
-        if (fname.size() > 5 && fname.substr(fname.size() - 5) == ".root") {
+        if (fname.size() > 5 && fname.substr(fname.size() - 5) == ".root"
+            && fname.find("R2025_05_20-") == 0) { // second condition to check if it starts with the prefix for the specific day
             string fullpath = folder + "/" + fname;
             cout << "=== Processing file: " << fullpath << " ===" << endl;
             AnalyzeFile(fullpath);
