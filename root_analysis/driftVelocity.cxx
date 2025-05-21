@@ -10,13 +10,13 @@ int DriftVelocity(const string& filename, const string& treename = "analyzed") /
     logger.setLevel(LogLevel::WARNING);  // Sets the logger to only print warnings or more severe messages(not info/debug)
     DataReader reader(filename, treename); // Opens the specified ROOT file and "analyzed" tree [creates an object (reader()) of the DataReader class, calling its constructor with filename and treename as arguments. reader() is an instance of DataReader, not a function]
     
-    TH1D* ht = new TH1D("ht", "Drift Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME); // Creates a 1D histogram of the (distribution of) drift times (read from the TTree) with #bins=#samples, covering the range from 0 to the number of samples per waveform. ht = in ter nal name IN ROOT
-    TH1D* ht_anode = new TH1D("h_anode", "Anode Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME);
-    TH1D* ht_cathode = new TH1D("h_cathode", "Cathode Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME);
+    TH1D* ht = new TH1D("ht_1_5kV", "Drift Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME); // Creates a 1D histogram of the (distribution of) drift times (read from the TTree) with #bins=#samples, covering the range from 0 to the number of samples per waveform. ht = in ter nal name IN ROOT
+    TH1D* ht_anode = new TH1D("h_anode_1_5kV", "Anode Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME);
+    TH1D* ht_cathode = new TH1D("h_cathode_1_5kV", "Cathode Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME);
 
     int theEvent = 0;
     while(reader.nextEvent()){  // Loops over all the events
-        if(reader.getEventType() < 2) continue; //Keep only evs with a single good track
+        if(reader.getEventType() != 2 && reader.getEventType() != 4) continue; //Keep only evs with a single good track
         
         logger.header("Analyzing event " + to_string(theEvent) + " of type " + to_string(reader.getEventType()));
 
@@ -104,7 +104,17 @@ int DriftVelocity(const string& filename, const string& treename = "analyzed") /
     ht_anode->Draw("same");
     ht_cathode->Draw("same");
 
-    return 0; // To indicate successful execution (reader object destructed automatically)
+    /* //This is to save the histograms in a file
+    TFile *ff = TFile::Open("v_drift_histo.root", "UPDATE");
+    if ( !ff ) {  logger.error("Cannot open file to save histograms");  return 1;  }
+    ht->Write();
+    ht_anode->Write();
+    ht_cathode->Write();
+
+    ff->Write();
+    ff->Close();
+    */
+    return 0;
 }
 
 
@@ -116,13 +126,13 @@ int DLCgain(const string& filename, const string& treename = "analyzed") //defau
     logger.setLevel(LogLevel::WARNING);  // Sets the logger to only print warnings or more severe messages(not info/debug)
     DataReader reader(filename, treename); // Opens the specified ROOT file and "analyzed" tree [creates an object (reader()) of the DataReader class, calling its constructor with filename and treename as arguments. reader() is an instance of DataReader, not a function]
     
-    TH1D* hq = new TH1D("hq", "Charge", 2000, 0, 2000); 
+    TH1D* hq = new TH1D("hq_350V_2", "Charge", 2000, 0, 2000); 
     int theEvent = 0;
     while(reader.nextEvent()){  // Loops over all the events
         if(reader.getEventType() < 2) continue; //Skip events that do not contain tracks
         auto& maxQ = reader.getAmplitudeMax();
         for(int k = 0; k < PADS; k++){  // (for each event) loops over all the pads
-            if(reader.getClusters()[k] > 0){ //If active and in a track
+            if(reader.getClusters()[k] >= 10){ //If active and in a good track
                 hq->Fill(maxQ[k]); // Fills the histogram with the drift time of the pad 
 
             }
@@ -131,6 +141,7 @@ int DLCgain(const string& filename, const string& treename = "analyzed") //defau
         theEvent++;
         
     }
+
     hq->SetDirectory(gROOT); // Makes sure the histogram is managed by ROOT
     hq->SetTitle("Charge distribution;Max Amplitude [ADC cts];Counts"); // Sets axis labels (cosmic rays since tracks-only)
 
@@ -140,6 +151,14 @@ int DLCgain(const string& filename, const string& treename = "analyzed") //defau
 
     hq->Draw("HIST"); // with no specification of the event in the histogram
 
+     //This is to save the histograms in a file
+    TFile *ff = TFile::Open("dlc_histo.root", "UPDATE");
+    if ( !ff ) {  logger.error("Cannot open file to save histograms");  return 1;  }
+    hq->Write();
+
+    ff->Write();
+    ff->Close();
+    
 
     return 0; // To indicate successful execution (reader object destructed automatically)
 }

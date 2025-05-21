@@ -60,6 +60,7 @@ public:
     DataReader(const string& filename, const string& treename);
     ~DataReader();
 
+    void Close();
     bool getEvent(int ev);
     bool nextEvent();
     double getSample(int pad, int t) const;
@@ -112,6 +113,10 @@ DataReader::DataReader(const string& filename, const string& treename)
 }
 
 DataReader::~DataReader()
+{
+    Close();
+}
+void DataReader::Close()
 {
     _file->Close();
     delete _file;
