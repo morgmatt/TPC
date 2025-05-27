@@ -1,0 +1,67 @@
+# LOGBOOK : DATA EXPLANATION - see online logbook for more details
+#Acquisition of 13th May 2025 - LASER
+
+D12 : laser centered; high intensity attenuated (0.5 MB /s); horizontal tracks not saturated; maybe mirror effect; 
+also alphas are present otherwise all events should be equal; 5 min acquisition
+R2025_05_13-19_45_57-000.aqs 
+
+D13 : laser moved 1mm to the electronics in the z direction; same conditions as before
+R2025_05_13-19_45_57-000.aqs 
+
+D14 : laser moved another 1mm to the electronics in the z direction; same conditions as before
+R2025_05_13-20_21_11-000.aqs
+
+#Acquisition of 20th May 2025 - LASER
+For all, VHV = 6kV, HV = 376 V (except when written differently). Low current constantly monitored: high impurities!
+
+0) Test run, HV = 365 V, t = 30 s, y_laser = ref_bottom = + 0.0 mm
+R2025_05_20-17_59_53-000.aqs
+
+0) Test run, i = 58 nA, t = 30 s, y_laser = ref_bottom = + 0.0 mm
+R2025_05_20-17_59_53-000.aqs
+
+1) i = 61 nA, t = 300 s, y_laser = + 0.0 mm
+R2025_05_20-18_16_49-000.aqs
+
+2) i = 66 nA, t = 300 s, y_laser = + 0.5 mm
+R2025_05_20-18_27_09-000.aqs
+
+3) i = 71 nA, t = 300 s, y_laser = + 1.0 mm
+R2025_05_20-18_40_14-000.aqs
+
+4) i = 74 nA, t = 300 s, y_laser = + 1.5 mm
+R2025_05_20-18_49_30-000.aqs
+
+5) i = 78 nA, t = 300 s, y_laser = + 2.0 mm
+R2025_05_20-18_59_55-000.aqs
+
+6) i = 81 nA, t = 300 s, y_laser = + 2.5 mm
+R2025_05_20-19_08_49-000.aqs
+
+7) i = 85 nA, t = 300 s, y_laser = + 3.0 mm, problem in conversion!
+R2025_05_20-19_25_45-000.aqs
+
+7bis) i = 88 nA, t = 300 s, y_laser = + 3.0 mm
+R2025_05_20-19_34_18-000.aqs
+
+8) i = 93 nA, t = 300 s, y_laser = + 3.5 mm
+R2025_05_20-19_44_32-000.aqs
+
+9) i = 98 nA, t = 300 s, y_laser = + 4.0 mm
+R2025_05_20-19_54_04-000.aqs
+
+10) i = 103 nA, t = 180 s, y_laser = + 5.0 mm
+R2025_05_20-20_07_30-000.aqs
+
+11) i = 107 nA, t = 180 s, y_laser = + 6.0 mm
+R2025_05_20-20_12_05-000.aqs
+
+12) i = 109 nA, t = 180 s, y_laser = + 7.0 mm
+R2025_05_20-20_16_18-000.aqs
+
+
+
+
+
+
+

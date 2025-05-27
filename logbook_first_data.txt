@@ -1,0 +1,41 @@
+# LOGBOOK : DATA EXPLANATION - see online logbook for more details
+
+#First acquisition: reference data and v_drfit / gain measurements
+
+D1 - D2 - D3 : REFERENCE DATA with alpha + cosmics; trigger on scintillator below; VHV = 5kV
+R2025_04_01-16_03_29-000.aqs
+R2025_04_01-18_24_22-000.aqs
+R2025_04_01-18_36_01-000.aqs
+R2025_04_01-18_55_07-merged.aqs
+
+D4 : 55Fe source on top; trigger with pulser 30Hz; VHV = 5kV
+# N.B. : the gamma rays are not seen apparently...
+R2025_04_02-18_19_41-000.aqs
+
+D5 : 55Fe + H2 lamp; trigger with pulser 30Hz; VHV = 5kV
+# N.B. : the gamma rays are not seen apparently...
+R2025_04_02-18_31_56-000.aqs
+
+D6 : 55Fe + H2 lamp; trigger with pulser 30Hz; VHV = 3kV
+# N.B. : here we can see something
+R2025_04_02-18_49_47-000.aqs
+R2025_04_02-18_53_42-000.aqs
+
+D7 : alpha + cosmics; trigger on below scintillator; VHV = 3kV --> V_DRIFT
+R2025_04_02-19_09_06-merged.aqs
+
+D8 : alpha + cosmics; trigger on below scintillator; VHV = 1.5kV --> V_DRIFT
+R2025_04_03-19_29_00-merged.aqs
+
+D9 : alpha + cosmics; trigger on below scintillator; HV = 320V --> DLC gain; alpha Q?
+R2025_04_04-18_14_39-000.aqs
+R2025_04_04-18_27_07-000.aqs
+
+D10 : alpha + cosmics; trigger on below scintillator; HV = 300V --> DLC gain; alpha Q?
+R2025_04_04-18_41_55-000.aqs
+
+D11 : trigger with gas scintillation --> alpha become coherent in time?
+R2025_04_04-18_59_08-000.aqs
+R2025_04_04-19_11_36-000.aqs
+
+
