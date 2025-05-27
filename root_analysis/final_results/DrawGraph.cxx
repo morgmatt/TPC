@@ -44,13 +44,14 @@ void readColumnCSV(const char* infile, vector<float>& y, const char* par){
 				}
 				++count;
 			}
-		}			
+		} else break;
+
 	}
 	ifile.close();
 }
 
 
-int DrawGraph(const char* filename="TACcalib.csv", bool file = 1, bool fit = 0){
+int DrawGraph(const char* filename="v_drift_data.csv", bool file = 1, bool fit = 0){
 	
 	//Canvas definition
 	gStyle->SetOptFit(1);
@@ -61,8 +62,8 @@ int DrawGraph(const char* filename="TACcalib.csv", bool file = 1, bool fit = 0){
 	TCanvas* calib_canv = new TCanvas("calib_canv","Calibration", x_g, y_g);
 	
 	
-	std::string y_title = "Delay (ns)";
-	std::string x_title = "MCA channels";
+	std::string x_title = "TPC Voltage (kV)";
+	std::string y_title = "Drift velocity (cm/#mus)";
 
 	
 	//Define the data points: manually if file=0, from file "calib.csv" if file=1
@@ -74,14 +75,14 @@ int DrawGraph(const char* filename="TACcalib.csv", bool file = 1, bool fit = 0){
 		y.clear();
 		sy.clear();
 		sx.clear();
-		readColumnCSV(filename,y,"E_gamma0");
-		readColumnCSV(filename,x,"E_ADC0");
-		//readColumn(filename,sy,"err0");
-		//readColumn(filename,sx,"err0");
+		readColumnCSV(filename, y, "v_drift");
+		readColumnCSV(filename, x, "VHV");
+		readColumnCSV(filename, sy, "err_vd");
+		//readColumnCSV(filename,sx,"err0");
 	}
 
 	// TGraph and fit
-	TGraph* g = new TGraph(x.size(), &x[0], &y[0]); //, nullptr, &sy[0]);
+	TGraphErrors* g = new TGraphErrors(x.size(), &x[0], &y[0], nullptr, &sy[0]); //, nullptr, &sy[0]);
 	TF1* f1 = new TF1("f1", "[0]*x+[1]", 0, 3000);
 	f1->SetParName(0, "#alpha");
 	f1->SetParName(1, "#beta");
@@ -121,7 +122,7 @@ int DrawGraph(const char* filename="TACcalib.csv", bool file = 1, bool fit = 0){
 		g->GetXaxis()->CenterTitle();
 		g->GetXaxis()->SetNdivisions(505);
 		g->GetXaxis()->SetTitle(x_title.c_str());
-		g->GetYaxis()->SetRangeUser(-5,70);
+		//g->GetYaxis()->SetRangeUser(-5,70);
 	
     //Drawing the graph
 	g->Draw("AP");
