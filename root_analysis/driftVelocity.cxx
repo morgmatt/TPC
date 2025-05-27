@@ -6,22 +6,30 @@
 Logger logger2(LogLevel::INFO);
 
 int DriftVelocity(const string& filename, const string& treename = "analyzed") //default argument for DataReader used afterwards
+// analyzes the drift times from a ROOT file and fills histograms with them
 {
     logger2.setLevel(LogLevel::WARNING);  // Sets the logger2 to only print warnings or more severe messages(not info/debug)
     DataReader reader(filename, treename); // Opens the specified ROOT file and "analyzed" tree [creates an object (reader()) of the DataReader class, calling its constructor with filename and treename as arguments. reader() is an instance of DataReader, not a function]
     
-    TH1D* ht = new TH1D("ht_1_5kV", "Drift Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME); // Creates a 1D histogram of the (distribution of) drift times (read from the TTree) with #bins=#samples, covering the range from 0 to the number of samples per waveform. ht = in ter nal name IN ROOT
+    // Creation of three histograms
+        // ht : all drift times
+        // ht_anode : drift times at the anode
+        // ht_cathode : drift times at the cathode
+        // all with #bins=#samples, covering the range from 0 to the number of samples per waveform.
+    TH1D* ht = new TH1D("ht_1_5kV", "Drift Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME); // Creates a 1D histogram of the (distribution of) drift times (read from the TTree); ht = in ter nal name IN ROOT
     TH1D* ht_anode = new TH1D("h_anode_1_5kV", "Anode Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME);
     TH1D* ht_cathode = new TH1D("h_cathode_1_5kV", "Cathode Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME);
 
+    // Event Loop
     int theEvent = 0;
-    while(reader.nextEvent()){  // Loops over all the events
-        if(reader.getEventType() != 2 && reader.getEventType() != 4) continue; //Keep only evs with a single good track
+    while(reader.nextEvent()){  // Loops over all the events in the file
+        if(reader.getEventType() != 2 && reader.getEventType() != 4) continue; //Keep only events with a single good track
         
         logger2.header("Analyzing event " + to_string(theEvent) + " of type " + to_string(reader.getEventType()));
 
+        // Cluster Mapping
         auto& maxT = reader.getTimeMax();
-        map<int, vector<int>> clust_to_indices;
+        map<int, vector<int>> clust_to_indices; //maps clusterID to the indices of the pads that belong to that cluster
         vector<int> bad_clusters;
 
         logger2.info("Initializing map clusterID to Pad indices and selecting good clusters");
@@ -32,27 +40,30 @@ int DriftVelocity(const string& filename, const string& treename = "analyzed") /
             clust_to_indices[id].push_back(k);
         }
 
-        
+        // Bad Cluster Identification (those that hit the top of the chamber)
         for(const auto& [cl_id, indices] : clust_to_indices){
             logger2.debug("> Added clusterID " + to_string(cl_id) + " to the map");
             for(int idx : indices){
-                if(YFrompad(idx)>=30) {
-                    bad_clusters.push_back(cl_id);
+                if(YFrompad(idx)>=30) { // if the pad in the cluster is at the top of the chamber
+                    bad_clusters.push_back(cl_id); // add the clusterID to the list of bad clusters
                     logger2.debug("> clusterID " + to_string(cl_id) + " hits the top of the chamber: removed");
                     break;
                 }
             }
         }
 
+        // Finding Anode/Cathode Times
         logger2.info("Finding time of cathode or anode for good clusters");
-        for(const auto& [cl_id, indices] : clust_to_indices){
+        // For each good cluster
+        for(const auto& [cl_id, indices] : clust_to_indices){ 
             if(count(bad_clusters.begin(), bad_clusters.end(), cl_id) > 0) continue;
 
             logger2.debug("> Analyzing cluster " + to_string(cl_id));
             int min_ypad = 32;
             int max_ypad = 0; 
             for(int idx : indices){
-                if(YFrompad(idx)> max_ypad)max_ypad = YFrompad(idx);
+                // Find the maximum and minimum y coordinates of the pads in the cluster
+                if(YFrompad(idx)> max_ypad) max_ypad = YFrompad(idx);
                 if(YFrompad(idx)< min_ypad) min_ypad = YFrompad(idx);
             }
 
@@ -63,6 +74,7 @@ int DriftVelocity(const string& filename, const string& treename = "analyzed") /
             double t_miny = 510., t_maxy = 510.;
 
             for(int idx : indices){
+                // For those max and min y-positions, find the earliest time of each
                 if(YFrompad(idx) == min_ypad && maxT[idx] < t_miny) t_miny = maxT[idx]; 
                 if(YFrompad(idx) == max_ypad && maxT[idx] < t_maxy) t_maxy = maxT[idx]; 
             }
