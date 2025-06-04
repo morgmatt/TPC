@@ -3,6 +3,7 @@
 
 #include <iostream>
 #include <vector>
+#include <utility>
 #include <algorithm>
 #include <cmath>
 
@@ -18,8 +19,13 @@ constexpr int PADS = NPAD_X * NPAD_Y;
 constexpr double PAD_WIDTH = 1.0; //cm
 constexpr double PAD_HEIGHT = 1.0; //cm
 constexpr double SAMPLING_TIME = 40.0; //ns
-constexpr double V_DRIFT = 1.0; //cm/ns
+constexpr double V_DRIFT = 6.931 / 1000.0; //cm/ns @ 5 kV 
 
+constexpr double SQRT3 = 1.7320508075688772;
+constexpr double ERR_XCOORD = PAD_WIDTH / SQRT3; //cm
+constexpr double ERR_YCOORD = PAD_HEIGHT / SQRT3; //cm
+constexpr double ERR_TIME = SAMPLING_TIME / SQRT3; //cm
+constexpr double ERR_VDRIFT = 0.041 / 1000.0; // cm/ns @ 5kV
 
 //STRUCTURES FOR THE DATA ANALYSIS
 struct Pulse // one for each pad of a specific event
@@ -73,7 +79,7 @@ double YCoord(int Ypad)
 
 double ZCoord(double time)
 {
-    return(time * V_DRIFT);
+    return((time) * V_DRIFT);
 }
 
 double TimeFromSample(double sample)

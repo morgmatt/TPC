@@ -1,3 +1,4 @@
+// OLD CODE!!!!!
 #ifndef TRACK_FINDER
 #define TRACK_FINDER
 
@@ -5,7 +6,14 @@
 #include "GlobalFunctions.hh"
 #include "DataReader.hh"
 using namespace std;
-
+struct Track        //Collection of hits, includes results from linear fit on xy plane projection
+{
+    vector<Hit> hits;
+    double intercept;
+    double slope;
+    double chi2;
+    vector<double> residuals;
+};
 class TrackFinder
 {
 private:
