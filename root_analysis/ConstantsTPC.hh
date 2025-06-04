@@ -22,9 +22,9 @@ constexpr double SAMPLING_TIME = 40.0; //ns
 constexpr double V_DRIFT = 6.931 / 1000.0; //cm/ns @ 5 kV 
 
 constexpr double SQRT3 = 1.7320508075688772;
-constexpr double ERR_XCOORD = PAD_WIDTH / SQRT3; //cm
-constexpr double ERR_YCOORD = PAD_HEIGHT / SQRT3; //cm
-constexpr double ERR_TIME = SAMPLING_TIME / SQRT3; //cm
+constexpr double ERR_XCOORD = PAD_WIDTH / (2 * SQRT3); //cm
+constexpr double ERR_YCOORD = PAD_HEIGHT / (2 * SQRT3); //cm
+constexpr double ERR_TIME = SAMPLING_TIME / (2 * SQRT3); //cm
 constexpr double ERR_VDRIFT = 0.041 / 1000.0; // cm/ns @ 5kV
 
 //STRUCTURES FOR THE DATA ANALYSIS

@@ -103,7 +103,7 @@ int FindAndSaveTracks(const string& filename, bool mode = 0)
 
         if(theEvent % 500 == 0){ 
             track_log.warning("Analyzing event " + to_string(theEvent));
-            track_log.warning("End of file reached: analyzed " + to_string(GoodEvents) + " good events");
+            track_log.warning("Analyzed " + to_string(GoodEvents) + " good events");
             track_log.warning("Analyzed " + to_string(GoodClusters) + " potential track clusters");
             track_log.warning("Found " + to_string(NTracks) + " tracks");
         }
@@ -111,8 +111,8 @@ int FindAndSaveTracks(const string& filename, bool mode = 0)
 
         //Skip events without single tracks
         if(reader.getEventType() != 2 && reader.getEventType() != 4){
-            continue;
             theEvent++;
+            continue;   
         }
         GoodEvents++;
 
@@ -177,6 +177,11 @@ int FindAndSaveTracks(const string& filename, bool mode = 0)
     track_log.warning("Analyzed " + to_string(GoodClusters) + " potential track clusters in total");
     track_log.warning("Found " + to_string(NTracks) + " tracks in total");
     
+    //Close the file
+    tree->Write("",TObject::kOverwrite);
+    outfile->Close();
+
+
     return 0;
 }
 
@@ -217,7 +222,7 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
     while(reader.nextEvent()) {
 
         //Skip events without single tracks
-        if(reader.getEventType() < 2){
+        if(reader.getEventType() != 2 && reader.getEventType() != 4){
             theEv++;
             continue;
         } 
