@@ -19,10 +19,11 @@ constexpr int PADS = NPAD_X * NPAD_Y;
 constexpr double PAD_WIDTH = 1.0; //cm
 constexpr double PAD_HEIGHT = 1.0; //cm
 constexpr double SAMPLING_TIME = 40.0; //ns
-constexpr double V_DRIFT = 6.931 / 1000.0; //cm/ns @ 5 kV 
+constexpr double V_DRIFT = 6.931 / 1000.0; //cm/ns @ 5kV 
+constexpr double T_ANODEOFFSET = 4105.0; //ns 
 
 constexpr double SQRT3 = 1.7320508075688772;
-constexpr double ERR_XCOORD = PAD_WIDTH / (2 * SQRT3); //cm
+constexpr double ERR_XCOORD = PAD_WIDTH / (2 * SQRT3); //cm uniform distribution
 constexpr double ERR_YCOORD = PAD_HEIGHT / (2 * SQRT3); //cm
 constexpr double ERR_TIME = SAMPLING_TIME / (2 * SQRT3); //cm
 constexpr double ERR_VDRIFT = 0.041 / 1000.0; // cm/ns @ 5kV
@@ -39,6 +40,16 @@ struct Pulse // one for each pad of a specific event
     int flag;             // why don't we call it status?
     int clusterID = -1;
     bool visited = false;
+};
+
+struct Hit          //Collection of pulses along same axis, orthogonal to track direction
+{
+    pair<double,double> x;      //position in cm
+    pair<double,double> y;
+    pair<double,double> z;
+    pair<double,double> time;   //time in ns
+    double charge;              //charge in a.u.
+    //int clusterID;
 };
 
 enum class EventType {
@@ -79,13 +90,14 @@ double YCoord(int Ypad)
 
 double ZCoord(double time)
 {
-    return((time) * V_DRIFT);
+    return((time - T_ANODEOFFSET) * V_DRIFT);
 }
 
 double TimeFromSample(double sample)
 {
     return(sample * SAMPLING_TIME);
 }
+
 string EvTypeToString(EventType type) {
     switch (type) {
         case EventType::NoiseOnly:                  return "NoiseOnly";

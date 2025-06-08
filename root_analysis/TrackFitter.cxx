@@ -173,7 +173,7 @@ int FindAndSaveTracks(const string& filename, bool mode = 0)
         ++theEvent;
     }
 
-    track_log.warning("End of file reached: analyzed " + to_string(GoodEvents) + " good events \n \t from a total of" + to_string(theEvent) + " events");
+    track_log.warning("End of file reached: analyzed " + to_string(GoodEvents) + " good events \n \t  from a total of " + to_string(theEvent) + " events");
     track_log.warning("Analyzed " + to_string(GoodClusters) + " potential track clusters in total");
     track_log.warning("Found " + to_string(NTracks) + " tracks in total");
     
@@ -288,7 +288,7 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
                 x.push_back(hit.x.first);
                 y.push_back(hit.y.first);
                 z.push_back(hit.time.first / 1000. - 4);
-                track_log.debug("hit coordinates are  x = " + to_string(hit.x.first) + " [cm] \t y = " + to_string(hit.y.first) + " [cm] \t time = " + to_string(hit.time.first / 1000. - 4) + " [ns]");
+                track_log.debug("hit coordinates are  x = " + to_string(hit.x.first) + " [cm] \t y = " + to_string(hit.y.first) + " [cm] \t z = " + to_string(hit.z.first) + " [cm]");
                 
                 ex.push_back(hit.x.second);
                 ey.push_back(hit.y.second);
@@ -351,6 +351,7 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
         C2->Update();
             */
 
+            
         //Pass to the next event
         theEv+= 1;
         track_log.warning("Press ENTER to continue, or 'q' followed by ENTER to quit.");

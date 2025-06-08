@@ -7,16 +7,6 @@
 
 using namespace std;
 
-struct Hit          //Collection of pulses along same axis, orthogonal to track direction
-{
-    pair<double,double> x;      //position in cm
-    pair<double,double> y;
-    pair<double,double> z;
-    pair<double,double> time;   //time in ns
-    double charge;              //charge in a.u.
-    //int clusterID;
-};
-
 class HitFinder
 {
 private:
