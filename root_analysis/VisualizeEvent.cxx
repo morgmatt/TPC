@@ -143,7 +143,7 @@ void ShowPlots(DataReader& reader, int theEvent = 0)
     //Get the amplitudes and time max for the desired event
     auto& maxA = reader.getAmplitudeMax();
     auto& maxT = reader.getTimeMax();
-
+    
     for (int x = 0; x < NPAD_X; x++){
         for (int y = 0; y < NPAD_Y; y++){
             int k = padNum(x, y);
@@ -153,14 +153,14 @@ void ShowPlots(DataReader& reader, int theEvent = 0)
             hA3->SetBinContent(maxT[k]+1, y+1, maxA[k]);
         }  
     }
-    /* //this is to show the sum of multiple events at once
-    for(int i=0; i<1200; ++i){
+    /*//this is to show the sum of multiple events at once
+    for(int i=0; i<200; ++i){
         auto& maxA = reader.getAmplitudeMax();
         auto& maxT = reader.getTimeMax();
         for (int x = 0; x < NPAD_X; x++){
             for (int y = 0; y < NPAD_Y; y++){
                 int k = padNum(x, y);
-                if(maxA[k] < 20 ) continue;
+                if(maxA[k] < 5 ) continue;
                 hA->Fill(x+1, y+1);
                 hT->Fill(x+1, y+1);
                 hA2->Fill(x+1, maxT[k]+1);

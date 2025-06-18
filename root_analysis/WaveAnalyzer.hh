@@ -243,7 +243,7 @@ void WaveAnalyzer::AnalyzeEvent(int ev, int type, const double waveforms[PADS][S
 
 
         //IN CASE OF GOOD SIGNAL, FIT THE WAVEFORM
-        if(_clusterID[k] <= 0) continue; // if the pad is not in a track, we skip the fit
+        //if(_clusterID[k] <= 0) continue; // if the pad is not in a track, we skip the fit
         FillFitVector(sat, amp, time, fit_amp, fit_time);
         TGraph* g = new TGraph(fit_amp.size(), &fit_time[0], &fit_amp[0]);
         f_bigaus->SetParameters(max, time_max, 10, 10);

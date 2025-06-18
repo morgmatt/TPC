@@ -322,7 +322,7 @@ int AnalyzeFile(const string& filename)
     if (dot_pos != string::npos) {
       base_filename = filename.substr(dot_pos, 100);  // Finde true file name
     }
-    string root_output_name = root_folder + ana_folder + base_filename; //Output file name
+    string root_output_name =  ana_folder + base_filename; //Output file name
 
     WaveAnalyzer analyzer(root_output_name); // (start of) the construction of analyzer object of WaveAnalyzer. It is constructed with the output file name where the analyzed TTree will be written:
 
@@ -400,7 +400,7 @@ int AnalyzeFile(const string& filename)
 
 
 void AnalyzeAllFiles() {
-    const string& folder = "../root_data";
+    const string& folder = "../root_data/laser";
     void *dir = gSystem->OpenDirectory(folder.c_str());
     const char *entry;
 

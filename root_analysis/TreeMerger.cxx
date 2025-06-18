@@ -11,14 +11,11 @@
 
 using namespace std;
 vector<string> files = {
-    "analyzed/R2025_04_03-19_29_00-000.root",
-    "analyzed/R2025_04_03-19_29_00-001.root",
-    "analyzed/R2025_04_03-19_29_00-002.root",
-    "analyzed/R2025_04_03-19_29_00-003.root",
-
+    "analyzed/R2025_04_02-18_49_47-000.root",
+    "analyzed/R2025_04_02-18_53_42-000.root"
 };
 
-void MergeMultipleTrees(const vector<string>& inputFiles = files, const char* treeName = "analyzed", const char* outputFile = "R2025_04_03-19_29_00-all.root") {
+void MergeMultipleTrees(const vector<string>& inputFiles = files, const char* treeName = "analyzed", const char* outputFile = "HLAMP_analyzed.root") {
     TChain chain(treeName);
 
     // Add the files to the chain
