@@ -13,6 +13,19 @@ using namespace std;
 
 Logger ana_log(LogLevel::INFO);
 
+double Variance(const std::vector<double>& data) {
+    if (data.size() < 2) return 0.0;
+
+    double mean = accumulate(data.begin(), data.end(), 0.0) / data.size();
+
+    double squares_sum = 0.0;
+    for (double x : data) {
+        squares_sum += pow(x - mean, 2);
+    }
+
+    return squares_sum / (data.size() - 1);
+}
+
 vector<double> FindResiduals(vector<double>& x, vector<double>& y, const double& slope, const double& intercept)
 {
     double xmin = *std::min_element(x.begin(), x.end());
@@ -105,19 +118,25 @@ int ResolutionHistograms(const string& filename)
     tree->SetBranchAddress("chi2", &chi2);
 
     // Histogram residuals x vs z coord
-    TH2D* hres = new TH2D("h2_resx_vs_z", "Residuals x Z hit;Residuals_x [mm];Z_{hit} [cm];Counts", 200, -10, 10, 44, 0, 22);
-    TH2D* hdist = new TH2D("h2_distx_vs_z", "1-out residuals x Z hit;1-out residuals_x [mm];Z_{hit} [cm];Counts", 200, -10, 10, 44, 0, 22);
+    TH2D* hres = new TH2D("h2_resx_vs_z", "Residuals vs Z hit;Residuals_x [mm];Z_{hit} [cm];Counts", 200, -10, 10, 44, 0, 22);
+    TH2D* hdist = new TH2D("h2_distx_vs_z", "1-out residuals vs Z hit;1-out residuals_x [mm];Z_{hit} [cm];Counts", 200, -10, 10, 44, 0, 22);
     hres->SetDirectory(gROOT);
     hdist->SetDirectory(gROOT);
     // Histogram residuals x vs y coord
-    TH2D* hres2 = new TH2D("h2_resx_vs_y", "Residuals x Y hit;Residuals_x [mm];Y_{hit} [cm];Counts", 200, -10, 10, 32, 0, 32);
-    TH2D* hdist2 = new TH2D("h2_distx_vs_y", "1-out residuals x Y hit;1-out residuals_x [mm];Y_{hit} [cm];Counts", 200, -10, 10, 32, 0, 32);
+    TH2D* hres2 = new TH2D("h2_resx_vs_y", "Residuals vs Y hit;Residuals_x [mm];Y_{hit} [cm];Counts", 200, -10, 10, 32, 0, 32);
+    TH2D* hdist2 = new TH2D("h2_distx_vs_y", "1-out residuals vs Y hit;1-out residuals_x [mm];Y_{hit} [cm];Counts", 200, -10, 10, 32, 0, 32);
     hres2->SetDirectory(gROOT);
     hdist2->SetDirectory(gROOT);
 
+    // Histograms for direct sigma track vs mean z visualisation
+    TH2D* hsigmatrack2 = new TH2D("h2_sigma_z", "#sigma_{track} vs drift distance z_{mean};Drift distance z_{mean} [cm];#sigma_{track} [mm];Counts", 22, 0, 22, 100, 0, 10);
+    
+    hsigmatrack2->SetDirectory(gROOT);
+    
+
     // Loop on all entries/tracks
     Long64_t nEntries = tree->GetEntries();
-    cout << "Number of tree entries: " << nEntries << endl;
+    ana_log.warning("Number of tree entries: " + to_string(nEntries));
 
     for(Long64_t i = 0; i < nEntries; ++i) {
         if(i % 500 == 0){ 
@@ -126,33 +145,67 @@ int ResolutionHistograms(const string& filename)
 
         tree->GetEntry(i);
 
-        // Skip tracks with very bad fits
+        // Skip tracks with very bad fits or with few points
         if((chi2 / (x->size() - 2)) > 3) continue;
+        if(x->size() < 20) continue;
         
         //Skip tracks with azimuthal angle > 0.1 rad (5.7° degrees)
-        if(abs(atan(slope)) > 0.524) continue;
+        if(abs(atan(slope)) > 0.09) continue;
+        //if(abs(atan(slope)) > 0.524) continue;
         //if(abs(atan(slope)) > 0.0175) continue;
 
         //Find residuals (attention: now set for VERTICAL TRACKS)
         vector<double> residuals = FindResiduals(*y, *x, slope, intercept);
         vector<double> distances = FindDistances(*y, *x, *ey, *ex);
+        //correction for track azimuthal angle + conversion to millimiters
+        double mean_z = 0;
+        for(size_t hit = 0; hit < x->size(); ++hit){
+            residuals[hit] = residuals[hit] * 10.0 / cos(atan(slope));
+            distances[hit] = distances[hit] * 10.0 / cos(atan(slope));
+            mean_z += z->at(hit);
+        }
+        mean_z /= z->size();
+        double stdev_res = sqrt(Variance(residuals));
+        double stdev_dist = sqrt(Variance(distances));
+        double sigma_track = sqrt(stdev_res * stdev_dist);
+
+        
+
+        if(sigma_track > 0.4) hsigmatrack2->Fill(mean_z, sigma_track);
 
         for(size_t hit = 0; hit < x->size(); ++hit){
-            hres->Fill(10*residuals[hit]/cos(atan(slope)), z->at(hit));
-            hdist->Fill(10*distances[hit]/cos(atan(slope)), z->at(hit));
-            hres2->Fill(10*residuals[hit]/cos(atan(slope)), y->at(hit));
-            hdist2->Fill(10*distances[hit]/cos(atan(slope)), y->at(hit));
+            hres->Fill(residuals[hit], z->at(hit));
+            hdist->Fill(distances[hit], z->at(hit));
+            hres2->Fill(residuals[hit], y->at(hit));
+            hdist2->Fill(distances[hit], y->at(hit));
         }
 
-        // ...
+
     }
     file->Close();
 
-    TFile* outfile = new TFile("resolution.root", "RECREATE");
+    TProfile* profileX = hsigmatrack2->ProfileX();
+    profileX->Rebin(2);
+    int nBins = profileX->GetNbinsX();
+    double xMin = profileX->GetXaxis()->GetXmin();
+    double xMax = profileX->GetXaxis()->GetXmax();
+
+    TH1D* hsigmatrack = new TH1D("h_resolution", "#sigma^{2} vs z_{mean};Drift distance z_{mean} [cm];#sigma^{2}_{track} [mm^{2}]", nBins, xMin, xMax);
+    hsigmatrack->SetDirectory(gROOT);
+    for (int i = 1; i <= nBins; ++i) {
+        double value = profileX->GetBinContent(i);
+        double error = profileX->GetBinError(i);
+        hsigmatrack->SetBinContent(i, value * value);
+        hsigmatrack->SetBinError(i, error * value * 2); 
+    }
+
+    TFile* outfile = new TFile("resolution-5deg.root", "RECREATE");
     hres->Write("",TObject::kOverwrite);
     hdist->Write("",TObject::kOverwrite);
     hres2->Write("",TObject::kOverwrite);
     hdist2->Write("",TObject::kOverwrite);
+    hsigmatrack2->Write("",TObject::kOverwrite);
+    hsigmatrack->Write("",TObject::kOverwrite);
 
     outfile->Close();
     
