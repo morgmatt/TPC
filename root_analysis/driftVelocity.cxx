@@ -231,3 +231,67 @@ int DLCgain(const string& filename, const string& treename = "analyzed") //defau
 
     return 0; // To indicate successful execution (reader object destructed automatically)
 }
+
+
+
+int LampDLCgain(const string& filename, const string& treename = "analyzed") 
+{
+    logger2.setLevel(LogLevel::WARNING); 
+    DataReader reader(filename, treename); 
+
+    TH1D* hq = new TH1D("hqlamp_3kV", "Charge", 400, 0, 800); 
+    TH1D* hq2 = new TH1D("hqlamp_sum_3kV", "Charge", 50, 0, 200); 
+    
+    int theEvent = 0;
+    while(reader.nextEvent()){  
+        
+
+        auto& maxQ = reader.getAmplitudeMax();
+        auto& maxT = reader.getTimeMax();
+        auto& padStatus = reader.getPadStatus();
+        
+        double Q_sum = 0.0;
+        for(int k = 0; k < PADS; k++){  
+            if(maxQ[k] < 1.0) continue;
+            if(padStatus[k] != 1) continue;
+            if(padNum(15,24) == k ) continue;
+            if(XFrompad(k) > 25 && XFrompad(k) < 36 && YFrompad(k) < 20  && YFrompad(k) > 5) continue;
+            if(maxT[k] < 100.0 || maxT[k] > 240.0) continue;
+            
+            
+            hq->Fill(maxQ[k]); 
+            
+            Q_sum += maxQ[k];
+        }
+        if(Q_sum > 0.0) hq2->Fill(Q_sum);
+        
+        theEvent++;
+        
+    }
+
+    // Histogram styling and drawing
+
+    hq->SetDirectory(gROOT); 
+    hq2->SetDirectory(gROOT);
+    hq->SetTitle("Charge distribution;Max Amplitude [ADC cts];Counts"); 
+    hq2->SetLineColor(kRed);
+    
+    TCanvas* C = new TCanvas("C", "Drift_time", 800, 600); 
+    C->SetFillStyle(4000); 
+
+    hq2->Draw("HIST"); 
+    //hq2->Draw("same");
+     
+    
+    //This is to save the histograms in a file
+    TFile *ff = TFile::Open("dlcLAMP_histo.root", "RECREATE"); 
+    if ( !ff ) {  logger2.error("Cannot open file to save histograms");  return 1;  }
+    
+    hq->Write();
+    hq2->Write();
+    ff->Write();
+    ff->Close();
+    
+
+    return 0; 
+}
