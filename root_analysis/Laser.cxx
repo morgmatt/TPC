@@ -16,7 +16,7 @@ void AnalyzeLaserResolution()
 
     int laser_row = 11; // row of the laser in the TPC
     int x_pad_thr = 25; // analysis is capped at x_pad 25, to avoid the alpha zone
-    int good_event_threshold = 10; // minimum number of active pads to consider the event good
+    int good_event_threshold = 12; // minimum number of active pads to consider the event good
     
     laser_log.header("Analyzing laser files for resolution study");
 
@@ -66,10 +66,10 @@ void AnalyzeLaserResolution()
     g1->SetMarkerStyle(20);
     g1->Draw("APL");
     
-    TCanvas* c1 = new TCanvas("c1", "mean n of good events vs laser position", 800, 600);
+    TCanvas* c1 = new TCanvas("c1", "good/total events vs laser position", 800, 600);
     c1->cd();
     TGraph* g2 = new TGraph(y_laser_pos.size(), &y_laser_pos[0], &n_good_events[0]);
-    g2->SetTitle("Mean n of good events vs y_{laser}; y_{laser} [mm]; n_{events}");
+    g2->SetTitle("ratio good/total events vs y_{laser}; y_{laser} [mm]; r_{events}");
     g2->SetMarkerStyle(20);
     g2->Draw("APL");
 
@@ -80,5 +80,14 @@ void AnalyzeLaserResolution()
     g3->SetMarkerStyle(20);
     g3->Draw("APL");
     
+    //This is to save the histograms in a file
+    TFile *ff = TFile::Open("laser_canvas.root", "RECREATE"); 
+    if ( !ff ) {  laser_log.error("Cannot open file to save histograms");  return ;  }
+    
+    c0->Write();
+    c1->Write();
+    c2->Write();
+    ff->Write();
+    ff->Close();
 
 }
