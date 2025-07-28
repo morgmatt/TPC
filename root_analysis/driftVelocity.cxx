@@ -239,8 +239,8 @@ int LampDLCgain(const string& filename, const string& treename = "analyzed")
     logger2.setLevel(LogLevel::WARNING); 
     DataReader reader(filename, treename); 
 
-    TH1D* hq = new TH1D("hqlamp_3kV", "Charge", 400, 0, 800); 
-    TH1D* hq2 = new TH1D("hqlamp_sum_3kV", "Charge", 50, 0, 200); 
+    TH1D* hq = new TH1D("hqlamp", "Charge", 2000, 0, 2000); 
+    TH1D* hq2 = new TH1D("hqlamp_sum", "Charge", 500, 0, 2000); 
     
     int theEvent = 0;
     while(reader.nextEvent()){  
@@ -294,4 +294,36 @@ int LampDLCgain(const string& filename, const string& treename = "analyzed")
     
 
     return 0; 
+}
+
+
+
+void subtractBackground(const string& filename)
+{
+    TFile* file = TFile::Open(filename.c_str(), "READ");
+    TFile* file2 = TFile::Open("dlcLAMP_histo_bkg.root", "READ");
+    TH1D* bg = (TH1D*)file2->Get("hqlamp_bkg");
+    TH1D* h = (TH1D*)file->Get("hqlamp");
+
+    TH1D* bg2 = (TH1D*)file2->Get("hqlamp_sum_bkg");
+    TH1D* h2 = (TH1D*)file->Get("hqlamp_sum");
+    double timefactor = 7.0;
+    bg->Scale(1.0/timefactor);
+    bg2->Scale(1.0/timefactor);
+    h->Add(bg, -1.0);
+    h2->Add(bg2, -1.0);
+    TCanvas* C = new TCanvas("C", "Drift_time", 800, 600); 
+    C->SetFillStyle(4000); 
+
+    h->Draw("HIST"); 
+     
+    
+    //This is to save the histograms in a file
+    TFile *ff = TFile::Open("dlc_sub_histo.root", "RECREATE"); 
+    if ( !ff ) {  logger2.error("Cannot open file to save histograms");  return ; }
+    
+    h->Write();
+    h2->Write();
+    ff->Write();
+    ff->Close();
 }
