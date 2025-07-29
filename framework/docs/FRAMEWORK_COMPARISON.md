@@ -3,6 +3,7 @@
 ## 📊 Panoramica del Miglioramento
 
 ### Struttura Attuale (driftVelocity.cxx e altri)
+
 ```
 ❌ Funzioni monolitiche (DriftVelocity, DLCgain, LampDLCgain)
 ❌ Codice duplicato per lettura dati e visualizzazione  
@@ -13,6 +14,7 @@
 ```
 
 ### Nuovo Framework Proposto
+
 ```
 ✅ Architettura modulare object-oriented
 ✅ Separazione chiara delle responsabilità
@@ -27,6 +29,7 @@
 ### Esempio 1: Analisi Drift Velocity
 
 #### PRIMA (driftVelocity.cxx, linee 260-287)
+
 ```cpp
 // Codice attuale - funzione monolitica
 int DriftVelocity(const string& filename, const string& treename = "analyzed") {
@@ -50,6 +53,7 @@ int DriftVelocity(const string& filename, const string& treename = "analyzed") {
 ```
 
 #### DOPO (Nuovo Framework)
+
 ```cpp
 // Utilizzo semplice
 auto workflow = TPCWorkflow::createDriftVelocityWorkflow("data.root");
@@ -67,6 +71,7 @@ workflow.run();
 ### Esempio 2: Gestione Oggetti Fisici
 
 #### PRIMA
+
 ```cpp
 // Ogni funzione rilegge tutto da zero
 int DLCgain(const string& filename) {
@@ -84,6 +89,7 @@ int DLCgain(const string& filename) {
 ```
 
 #### DOPO
+
 ```cpp
 // Oggetti ben definiti, riutilizzabili
 std::shared_ptr<TPCEvent> event = /* from workflow */;
@@ -113,6 +119,7 @@ for (auto& track : event->getTracks()) {
 ### 2. **Estensibilità per Nuovi Oggetti Fisici**
 
 #### Aggiungere Analisi Kink (PRIMA)
+
 ```cpp
 // Dovevi creare una nuova funzione da zero
 int KinkAnalysis(const string& filename) {
@@ -125,6 +132,7 @@ int KinkAnalysis(const string& filename) {
 ```
 
 #### Aggiungere Analisi Kink (DOPO)
+
 ```cpp
 // Creare solo la logica specifica
 class KinkAnalysisTask : public TPCTaskBase {
@@ -144,6 +152,7 @@ workflow.addTask(std::make_shared<KinkAnalysisTask>());
 ### 3. **Configurabilità**
 
 #### PRIMA (Parametri Hardcoded)
+
 ```cpp
 // driftVelocity.cxx
 TH1D* ht = new TH1D("ht_1_5kV", "Drift Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME);
@@ -153,6 +162,7 @@ TH1D* ht = new TH1D("ht_1_5kV", "Drift Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME)
 ```
 
 #### DOPO (Configurazione Externa)
+
 ```json
 {
   "tasks": [{
@@ -169,7 +179,8 @@ TH1D* ht = new TH1D("ht_1_5kV", "Drift Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME)
 
 ### 4. **Riutilizzo del Codice**
 
-#### PRIMA
+### PRIMA
+
 ```cpp
 // Codice quasi identico in DriftVelocity() e DLCgain()
 auto& maxT = reader.getTimeMax();
@@ -181,7 +192,8 @@ for(int k = 0; k < PADS; ++k){
 }
 ```
 
-#### DOPO
+### DOPO
+
 ```cpp
 // Logica condivisa nei task base
 class TPCTaskBase {
@@ -202,6 +214,7 @@ protected:
 ### Workflow Tipico di Analisi
 
 #### PRIMA (Approccio Sequenziale)
+
 ```cpp
 // Per analizzare dati cosmici dovevi:
 DriftVelocity("cosmic_data.root");        // Legge tutto il file
@@ -212,6 +225,7 @@ VisualizeEvent("cosmic_data.root", 0);    // Rilegge tutto il file
 ```
 
 #### DOPO (Approccio Unificato)
+
 ```cpp
 // Un solo passaggio sui dati
 auto workflow = TPCWorkflow::createFullAnalysis("cosmic_data.root");
@@ -226,6 +240,7 @@ workflow.run();  // Un solo passaggio sui dati!
 ### Memory Management
 
 #### PRIMA
+
 ```cpp
 // Memory leaks potenziali
 TH1D* ht = new TH1D(...);  // Chi fa delete?
@@ -234,6 +249,7 @@ TCanvas* C = new TCanvas(...);  // Memory leak!
 ```
 
 #### DOPO
+
 ```cpp
 // RAII e smart pointers
 std::shared_ptr<TPCEvent> event;
@@ -244,6 +260,7 @@ std::unique_ptr<TH1D> histogram;
 ## 🎯 Casi d'Uso Pratici
 
 ### Scenario 1: Aggiungere Nuovo Tipo di Particella
+
 ```cpp
 // PRIMA: Copiare e modificare 200+ linee di codice
 // DOPO: Estendere enum e creare task specifico (20 linee)
@@ -258,6 +275,7 @@ class PionAnalysisTask : public TPCTaskBase {
 ```
 
 ### Scenario 2: Cambiare Algoritmo di Clustering
+
 ```cpp
 // PRIMA: Modificare hardcoded DBSCAN in ogni funzione
 // DOPO: Configurazione parametrica
@@ -267,6 +285,7 @@ clustering->setAlgorithm(ClusteringTask::KMeans);  // Switch facile
 ```
 
 ### Scenario 3: Analisi Batch su Più File
+
 ```cpp
 // PRIMA: Script shell per chiamare ogni funzione
 for file in *.root; do
@@ -283,6 +302,7 @@ workflow.run();  // Gestione errori automatica
 ## 🧪 Testing e Debug
 
 ### PRIMA
+
 ```cpp
 // Debug difficile - tutto in una funzione
 int DriftVelocity(...) {
@@ -293,6 +313,7 @@ int DriftVelocity(...) {
 ```
 
 ### DOPO
+
 ```cpp
 // Testing modulare
 TEST(HitFinderTask, ThresholdFiltering) {
@@ -310,21 +331,25 @@ TEST(ClusteringTask, DBSCANParameters) {
 ## 🚀 Roadmap di Migrazione
 
 ### Fase 1: Compatibilità (Settimana 1-2)
+
 - [ ] Implementare task base per le funzioni esistenti
 - [ ] Creare wrapper per `DriftVelocity()` → `DriftVelocityTask`
 - [ ] Mantenere API legacy per compatibilità
 
 ### Fase 2: Workflow (Settimana 3-4)  
+
 - [ ] Implementare `TPCWorkflow` completo
 - [ ] Creare configurazioni JSON per analisi comuni
 - [ ] Testing intensivo
 
 ### Fase 3: Nuove Features (Settimana 5-6)
+
 - [ ] Analisi Kink detection
 - [ ] Machine Learning per event classification
 - [ ] Advanced visualization
 
 ### Fase 4: Ottimizzazione (Settimana 7-8)
+
 - [ ] Performance tuning
 - [ ] Parallel processing
 - [ ] Documentation completa
