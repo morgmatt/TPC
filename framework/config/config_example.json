@@ -1,0 +1,151 @@
+{
+  "workflow": {
+    "name": "TPC_Analysis",
+    "description": "Complete TPC data analysis workflow",
+    "input": {
+      "file": "analyzed_data.root",
+      "tree": "analyzed",
+      "maxEvents": -1,
+      "skipEvents": 0
+    },
+    "logging": {
+      "level": "INFO"
+    }
+  },
+  
+  "tasks": [
+    {
+      "name": "HitFinder",
+      "type": "HitFinderTask",
+      "enabled": true,
+      "parameters": {
+        "amplitudeThreshold": 10.0,
+        "timeWindowMin": 0.0,
+        "timeWindowMax": 500.0,
+        "subtractBaseline": true
+      }
+    },
+    {
+      "name": "Clustering",
+      "type": "ClusteringTask", 
+      "enabled": true,
+      "parameters": {
+        "algorithm": "DBSCAN_3D",
+        "eps": 1.5,
+        "minPts": 3
+      }
+    },
+    {
+      "name": "TrackReconstruction",
+      "type": "TrackReconstructionTask",
+      "enabled": true,
+      "parameters": {
+        "algorithm": "RANSAC",
+        "maxResidual": 2.0,
+        "minClusters": 5
+      }
+    },
+    {
+      "name": "EventClassification",
+      "type": "EventClassificationTask",
+      "enabled": true,
+      "parameters": {
+        "minTracksForMuon": 1,
+        "minTrackLengthForMuon": 20.0,
+        "maxAlphaClusterSize": 5.0,
+        "kinkAngleThreshold": 0.3
+      }
+    },
+    {
+      "name": "DriftVelocity",
+      "type": "DriftVelocityTask",
+      "enabled": true,
+      "parameters": {
+        "outputFile": "drift_velocity_results.root"
+      }
+    },
+    {
+      "name": "ChargeAnalysis",
+      "type": "ChargeAnalysisTask",
+      "enabled": true,
+      "parameters": {
+        "outputFile": "charge_analysis_results.root",
+        "onlyPrimaryHits": false
+      }
+    },
+    {
+      "name": "LaserAnalysis",
+      "type": "LaserAnalysisTask",
+      "enabled": false,
+      "parameters": {
+        "outputFile": "laser_analysis_results.root",
+        "expectedLaserTime": 150.0,
+        "timeWindow": 50.0
+      }
+    },
+    {
+      "name": "TrackAnalysis",
+      "type": "TrackAnalysisTask",
+      "enabled": true,
+      "parameters": {
+        "outputFile": "track_analysis_results.root",
+        "targetTrackType": "Muon"
+      }
+    },
+    {
+      "name": "Visualization",
+      "type": "VisualizationTask",
+      "enabled": false,
+      "parameters": {
+        "saveImages": true,
+        "outputDirectory": "event_displays",
+        "maxEvents": 10
+      }
+    }
+  ],
+  
+  "physics": {
+    "muonAnalysis": {
+      "enabled": true,
+      "minTrackLength": 20.0,
+      "maxTrackAngle": 45.0,
+      "energyLossAnalysis": true
+    },
+    "alphaAnalysis": {
+      "enabled": true,
+      "maxClusterSize": 5.0,
+      "energyCalibration": "default"
+    },
+    "laserAnalysis": {
+      "enabled": false,
+      "laserFrequency": 100.0,
+      "expectedPosition": [15.0, 15.0],
+      "tolerances": [2.0, 2.0]
+    },
+    "kinkAnalysis": {
+      "enabled": false,
+      "angleThreshold": 0.3,
+      "minParentLength": 10.0,
+      "minDaughterLength": 5.0
+    }
+  },
+  
+  "calibration": {
+    "driftVelocity": 1.6,
+    "timeOffset": 0.0,
+    "gainCalibration": {
+      "enabled": false,
+      "calibrationFile": "gain_calibration.root"
+    }
+  },
+  
+  "quality": {
+    "enabled": true,
+    "noiseThreshold": 5.0,
+    "maxDeadChannels": 10,
+    "trackQualityCuts": {
+      "minHits": 5,
+      "maxChi2": 10.0
+    }
+  }
+}

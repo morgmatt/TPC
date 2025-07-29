@@ -1,0 +1,60 @@
+# Build artifacts
+bin/
+obj/
+*.o
+*.a
+*.so
+*.dylib
+
+# ROOT files
+*.root
+
+# Executables
+TPCAnalysis
+TPCAnalysisExample
+
+# Temporary files
+*~
+*.tmp
+*.bak
+.*.swp
+.*.swo
+
+# IDE files
+.vscode/
+.idea/
+*.kate-swp
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Generated documentation
+docs/html/
+docs/latex/
+Doxyfile.bak
+
+# Test outputs
+test_output/
+event_displays/
+*.png
+*.pdf
+*.eps
+
+# Profile outputs
+gmon.out
+*.prof
+callgrind.*
+
+# Valgrind outputs
+*.valgrind
+
+# Core dumps
+core.*
+
+# Backup files
+*.orig
+*.rej
+
+# Config backups
+config/*.bak
