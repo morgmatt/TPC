@@ -31,18 +31,21 @@ framework/
 ## 🚀 Quick Start
 
 ### 1. Compilazione
+
 ```bash
 cd framework
 make all
 ```
 
 ### 2. Test Veloce
+
 ```bash
 # Test con dati di esempio (sostituire con il tuo file)
 ./bin/TPCAnalysis drift ../root_data/your_analyzed_data.root
 ```
 
 ### 3. Tutti i tipi di analisi disponibili
+
 ```bash
 ./bin/TPCAnalysis drift data.root      # Drift velocity
 ./bin/TPCAnalysis charge data.root     # Charge analysis
@@ -55,12 +58,14 @@ make all
 ## 🔧 Sviluppo
 
 ### Workflow di Sviluppo
+
 1. **Branching**: Lavoriamo sul branch `new-org`
 2. **Testing**: Ogni modifica deve essere testata
 3. **Commit**: Commit atomici con messaggi chiari
 4. **Documentation**: Aggiornare docs per nuove feature
 
 ### Struttura Commit
+
 ```
 git add framework/
 git commit -m "feat: add TPC analysis framework
@@ -78,6 +83,7 @@ Refs: #issue-number"
 ### Prossimi Passi
 
 #### Fase 1: Base Implementation (Settimane 1-2)
+
 - [ ] **Completare implementazioni stub**
   - [ ] Implementare algoritmi clustering (DBSCAN, KMeans)
   - [ ] Implementare fitting tracce (RANSAC, Kalman)
@@ -94,6 +100,7 @@ Refs: #issue-number"
   - [ ] Validazione risultati vs. codice esistente
 
 #### Fase 2: Advanced Features (Settimane 3-4)
+
 - [ ] **Configurazione JSON**
   - [ ] Parser completo per config files
   - [ ] Validazione configurazioni
@@ -110,6 +117,7 @@ Refs: #issue-number"
   - [ ] I/O optimization
 
 #### Fase 3: Production Ready (Settimane 5-6)
+
 - [ ] **Production Features**
   - [ ] Batch processing per molti file
   - [ ] Error handling robusto
@@ -124,24 +132,28 @@ Refs: #issue-number"
 ### File Chiave da Implementare
 
 #### 1. Algoritmi Clustering (Priorità Alta)
+
 ```cpp
 // In TPCTasks.cxx - ClusteringTask::process()
 // Implementare DBSCAN 3D per clustering spazio-temporale
 ```
 
 #### 2. Track Fitting (Priorità Alta)
+
 ```cpp
 // In TPCTasks.cxx - TrackReconstructionTask::process()
 // Implementare RANSAC per fitting robusto delle tracce
 ```
 
 #### 3. Event Classification (Priorità Media)
+
 ```cpp
 // In TPCTasks.cxx - EventClassificationTask::process()
 // Migliorare logica di classificazione automatica
 ```
 
 #### 4. Configurazione JSON (Priorità Media)
+
 ```cpp
 // In TPCWorkflow.cxx - loadWorkflowFromConfig()
 // Parser JSON per configurazioni dinamiche
@@ -150,6 +162,7 @@ Refs: #issue-number"
 ### Testing Strategy
 
 #### Unit Tests
+
 ```cpp
 // Esempio: test/TestTPCObjects.cxx
 TEST(TPCHit, BasicConstruction) {
@@ -175,6 +188,7 @@ TEST(TPCCluster, PropertyCalculation) {
 ```
 
 #### Integration Tests
+
 ```bash
 # test/integration_test.sh
 #!/bin/bash
@@ -203,6 +217,7 @@ fi
 ### Debug e Troubleshooting
 
 #### Logging Levels
+
 ```cpp
 // Per debug dettagliato
 workflow.setLogLevel(LogLevel::DEBUG);
@@ -214,6 +229,7 @@ workflow.setLogLevel(LogLevel::WARNING);
 #### Common Issues
 
 1. **Compilation Errors**
+
    ```bash
    # Se ROOT non è trovato
    export ROOTSYS=/path/to/root
@@ -224,6 +240,7 @@ workflow.setLogLevel(LogLevel::WARNING);
    ```
 
 2. **Runtime Errors**
+
    ```bash
    # Memory issues
    valgrind --leak-check=full ./bin/TPCAnalysis drift data.root
@@ -233,6 +250,7 @@ workflow.setLogLevel(LogLevel::WARNING);
    ```
 
 3. **Data Issues**
+
    ```cpp
    // Validazione input
    if (event->getNHits() == 0) {
@@ -272,6 +290,7 @@ workflow.setLogLevel(LogLevel::WARNING);
 ## 📞 Support
 
 Per domande o problemi:
+
 1. Controllare questo README
 2. Vedere `docs/FRAMEWORK_COMPARISON.md`
 3. Controllare existing issues

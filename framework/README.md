@@ -5,6 +5,7 @@ Un framework moderno e modulare per l'analisi dei dati di una Time Projection Ch
 ## 🎯 Caratteristiche Principali
 
 ### Architettura Object-Oriented
+
 - **TPCObject**: Classe base per tutti gli oggetti TPC
 - **TPCHit**: Rappresenta un singolo segnale su un pad
 - **TPCCluster**: Collezione di hit raggruppati
@@ -12,6 +13,7 @@ Un framework moderno e modulare per l'analisi dei dati di una Time Projection Ch
 - **TPCEvent**: Evento completo con tutte le informazioni
 
 ### Sistema di Task Modulari
+
 - **HitFinderTask**: Conversione da dati grezzi a hit
 - **ClusteringTask**: Raggruppamento di hit in cluster (DBSCAN, neighbors)
 - **TrackReconstructionTask**: Ricostruzione di tracce (RANSAC, Kalman)
@@ -23,6 +25,7 @@ Un framework moderno e modulare per l'analisi dei dati di una Time Projection Ch
 - **VisualizationTask**: Visualizzazione degli eventi
 
 ### Workflow Manager
+
 - Orchestrazione automatica dei task
 - Configurazione tramite file JSON
 - Workflow predefiniti per analisi comuni
@@ -31,6 +34,7 @@ Un framework moderno e modulare per l'analisi dei dati di una Time Projection Ch
 ## 🚀 Quick Start
 
 ### Compilazione
+
 ```bash
 cd root_analysis
 make -f Makefile_new all
@@ -39,26 +43,31 @@ make -f Makefile_new all
 ### Utilizzo Base
 
 #### 1. Analisi della Velocità di Drift
+
 ```bash
 ./bin/TPCAnalysis drift your_data.root
 ```
 
 #### 2. Analisi del Guadagno (DLC)
+
 ```bash
 ./bin/TPCAnalysis charge your_data.root
 ```
 
 #### 3. Analisi delle Tracce
+
 ```bash
 ./bin/TPCAnalysis tracks your_data.root
 ```
 
 #### 4. Visualizzazione Eventi
+
 ```bash
 ./bin/TPCAnalysis visualize your_data.root 10
 ```
 
 #### 5. Analisi Completa
+
 ```bash
 ./bin/TPCAnalysis full your_data.root
 ```
@@ -66,6 +75,7 @@ make -f Makefile_new all
 ### Utilizzo Avanzato con Configurazione
 
 #### 1. Creare un workflow personalizzato
+
 ```cpp
 #include "TPCWorkflow.hh"
 
@@ -91,6 +101,7 @@ int main() {
 ```
 
 #### 2. Configurazione tramite JSON
+
 ```json
 {
   "workflow": {
@@ -118,6 +129,7 @@ int main() {
 ### 1. Analisi per Tipo di Oggetto Fisico
 
 #### Muoni Cosmici
+
 ```cpp
 auto workflow = TPCWorkflow::createTrackAnalysisWorkflow("cosmic_data.root");
 auto trackTask = std::static_pointer_cast<TrackAnalysisTask>(
@@ -126,12 +138,14 @@ trackTask->setTargetTrackType(TPCTrack::TrackType::Muon);
 ```
 
 #### Particelle Alpha
+
 ```cpp
 auto workflow = TPCWorkflow::createChargeAnalysisWorkflow("alpha_data.root");
 // Configurazione automatica per alpha
 ```
 
 #### Tracce Laser Orizzontali
+
 ```cpp
 auto workflow = TPCWorkflow::createLaserAnalysisWorkflow("laser_data.root");
 auto laserTask = std::static_pointer_cast<LaserAnalysisTask>(
@@ -140,6 +154,7 @@ laserTask->setLaserParameters(150.0, 30.0);
 ```
 
 #### Decadimenti Kink
+
 ```cpp
 // Workflow specifico per kink in sviluppo
 auto workflow = TPCWorkflowUtils::createKinkAnalysisChain();
@@ -148,18 +163,21 @@ auto workflow = TPCWorkflowUtils::createKinkAnalysisChain();
 ### 2. Workflow Predefiniti
 
 #### Calibrazione Velocità di Drift
+
 - Analizza eventi con tracce singole
 - Separa tempi di anodo e catodo
 - Produce istogrammi di distribuzione dei tempi
 - Output: `drift_velocity_results.root`
 
 #### Analisi Guadagno DLC
+
 - Analizza distribuzioni di carica
 - Supporta hit primari e totali
 - Sottrazione background automatica
 - Output: `charge_analysis_results.root`
 
 #### Analisi Tracce Complete
+
 - Ricostruzione automatica delle tracce
 - Analisi dE/dx
 - Distribuzione lunghezze e angoli
@@ -170,6 +188,7 @@ auto workflow = TPCWorkflowUtils::createKinkAnalysisChain();
 ### Task Configuration
 
 #### HitFinder
+
 ```cpp
 auto hitFinder = std::make_shared<HitFinderTask>();
 hitFinder->setAmplitudeThreshold(15.0);  // Soglia in ADC counts
@@ -178,6 +197,7 @@ hitFinder->setBaselineSubtraction(true); // Sottrazione baseline
 ```
 
 #### Clustering
+
 ```cpp
 auto clustering = std::make_shared<ClusteringTask>();
 clustering->setAlgorithm(ClusteringTask::DBSCAN_3D);
@@ -185,6 +205,7 @@ clustering->setDBSCANParameters(1.5, 3);  // eps, minPts
 ```
 
 #### Track Reconstruction
+
 ```cpp
 auto trackReco = std::make_shared<TrackReconstructionTask>();
 trackReco->setFittingAlgorithm(TrackReconstructionTask::RANSAC);
@@ -193,6 +214,7 @@ trackReco->setMinClusters(5);
 ```
 
 ### Logging
+
 ```cpp
 workflow.setLogLevel(LogLevel::DEBUG);  // Per debug dettagliato
 workflow.setLogLevel(LogLevel::INFO);   // Per informazioni generali
@@ -202,6 +224,7 @@ workflow.setLogLevel(LogLevel::WARNING); // Solo warning ed errori
 ## 📈 Output e Risultati
 
 ### Struttura File di Output
+
 ```
 results/
 ├── drift_velocity_results.root     # Analisi velocità drift
@@ -217,15 +240,18 @@ results/
 ### Istogrammi Tipici
 
 #### Drift Velocity Analysis
+
 - `ht_1_5kV`: Distribuzione tempi di drift
 - `h_anode_1_5kV`: Tempi all'anodo
 - `h_cathode_1_5kV`: Tempi al catodo
 
 #### Charge Analysis
+
 - `hq_340V`: Distribuzione cariche totali
 - `hq_prim_340V`: Cariche primarie per cluster
 
 #### Track Analysis
+
 - `hTrackLength`: Distribuzione lunghezze tracce
 - `hdEdx`: Distribuzione energia persa
 - `hTrackMap`: Mappa spaziale delle tracce
@@ -233,6 +259,7 @@ results/
 ## 🔄 Migrazione dal Codice Esistente
 
 ### Script di Migrazione
+
 ```bash
 make migrate-old  # Crea script helper
 ./migrate_analysis.sh
@@ -249,6 +276,7 @@ make migrate-old  # Crea script helper
 | `ShowEventWithClusters()` | `VisualizationTask` |
 
 ### Conversione Esempio
+
 ```cpp
 // VECCHIO
 int DriftVelocity(const string& filename) {
@@ -265,6 +293,7 @@ workflow.run();
 ## 🧪 Testing
 
 ### Test Automatici
+
 ```bash
 make test-drift     # Test analisi drift
 make test-charge    # Test analisi carica
@@ -274,6 +303,7 @@ make test-full      # Test completo
 ```
 
 ### Debug
+
 ```bash
 make debug         # Compilazione con simboli debug
 gdb ./bin/TPCAnalysis
@@ -282,6 +312,7 @@ gdb ./bin/TPCAnalysis
 ## 📚 Esempi Pratici
 
 ### 1. Analisi Dati Cosmici
+
 ```cpp
 // Workflow per muoni cosmici
 auto workflow = TPCWorkflow::createTrackAnalysisWorkflow("cosmic_run.root");
@@ -297,6 +328,7 @@ workflow.run();
 ```
 
 ### 2. Calibrazione con Laser
+
 ```cpp
 // Workflow per dati laser
 auto workflow = TPCWorkflow::createLaserAnalysisWorkflow("laser_calibration.root");
@@ -311,6 +343,7 @@ workflow.run();
 ```
 
 ### 3. Studio Particelle Alpha
+
 ```cpp
 // Workflow per alpha
 auto workflow = TPCWorkflow::createChargeAnalysisWorkflow("alpha_source.root");
@@ -326,6 +359,7 @@ workflow.run();
 ## 🛠️ Estensioni Future
 
 ### Task Personalizzati
+
 ```cpp
 class MyCustomTask : public TPCTaskBase {
 public:
@@ -346,6 +380,7 @@ public:
 ```
 
 ### Nuovi Algoritmi
+
 - Implementazione di nuovi algoritmi di clustering
 - Algoritmi di fitting avanzati (Kalman Filter)
 - Machine Learning per classificazione eventi
