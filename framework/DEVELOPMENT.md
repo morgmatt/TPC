@@ -2,26 +2,49 @@
 
 ## 📁 Struttura del Framework
 
+## 📁 Struttura del Framework
+
 ```
 framework/
 ├── include/           # Header files (.hh)
-│   ├── TPCObjects.hh     # Classi oggetti TPC
-│   ├── TPCTasks.hh       # Task modulari
-│   ├── TPCWorkflow.hh    # Workflow manager
-│   ├── ConstantsTPC.hh   # Costanti TPC
-│   ├── Log.hh           # Sistema logging
-│   ├── DataReader.hh    # Lettore dati (legacy)
-│   └── GlobalFunctions.hh # Funzioni globali
+│   ├── tables/           # 📋 Tabelle SOA (Structure-of-Arrays)
+│   │   ├── EventsTable.hh    # Eventi TPC con metadata
+│   │   ├── HitsTable.hh      # Hit individuali (pad signals)
+│   │   ├── ClustersTable.hh  # Cluster spazio-temporali
+│   │   ├── TracksTable.hh    # Tracce ricostruite
+│   │   └── RelationsTable.hh # Relazioni Hit↔Cluster↔Track
+│   ├── tasks/            # 🔄 Task modulari per analisi
+│   │   ├── HitFinderTask.hh     # Estrazione hit da raw data
+│   │   ├── ClusteringTask.hh    # Algoritmi clustering (DBSCAN, KMeans)
+│   │   ├── TrackingTask.hh      # Ricostruzione tracce (RANSAC, Kalman)
+│   │   ├── DriftVelocityTask.hh # Analisi drift velocity
+│   │   ├── ChargeAnalysisTask.hh# Analisi carica/energia
+│   │   └── VisualizationTask.hh # Visualizzazione eventi
+│   ├── core/             # 🏛️ Framework core
+│   │   ├── TableManager.hh      # Gestione unificata tabelle
+│   │   ├── TaskManager.hh       # Orchestrazione task
+│   │   ├── DataQuery.hh         # Query engine fluent API
+│   │   └── WorkflowEngine.hh    # Engine workflow
+│   ├── objects/          # 🎯 Oggetti legacy (compatibility)
+│   │   ├── TPCEvent.hh     # Evento TPC (wrapper)
+│   │   ├── TPCHit.hh       # Hit TPC (wrapper)
+│   │   └── TPCTrack.hh     # Traccia TPC (wrapper)
+│   └── utils/            # 🔧 Utilities
+│       ├── Logger.hh       # Sistema logging
+│       ├── Config.hh       # Configurazione JSON
+│       └── Constants.hh    # Costanti TPC
 ├── src/              # Implementation files (.cxx)
-│   ├── TPCObjects.cxx
-│   ├── TPCTasks.cxx
-│   └── TPCWorkflow.cxx
+│   ├── tables/           # Implementazioni tabelle SOA
+│   ├── tasks/            # Implementazioni task
+│   ├── core/             # Core framework
+│   └── utils/            # Utilities
 ├── examples/         # Esempi di utilizzo
 │   └── TPCAnalysisExample.cxx
 ├── config/          # File di configurazione
 │   └── config_example.json
 ├── docs/            # Documentazione
-│   └── FRAMEWORK_COMPARISON.md
+│   ├── FRAMEWORK_COMPARISON.md # Confronto old vs new
+│   └── TABLE_ARCHITECTURE.md   # Architettura table-based
 ├── bin/             # Eseguibili compilati
 ├── obj/             # File oggetto
 ├── Makefile         # Build system
@@ -37,22 +60,40 @@ cd framework
 make all
 ```
 
-### 2. Test Veloce
+### 2. Test Veloce - Architettura Table-Based
 
 ```bash
-# Test con dati di esempio (sostituire con il tuo file)
-./bin/TPCAnalysis drift ../root_data/your_analyzed_data.root
+# Esempio con nuova architettura table-based
+./bin/TPCAnalysis --config config/drift_analysis.json
 ```
 
-### 3. Tutti i tipi di analisi disponibili
+### 3. Query e Analisi Interattive
 
-```bash
-./bin/TPCAnalysis drift data.root      # Drift velocity
-./bin/TPCAnalysis charge data.root     # Charge analysis
-./bin/TPCAnalysis tracks data.root     # Track analysis
-./bin/TPCAnalysis laser data.root      # Laser analysis
-./bin/TPCAnalysis visualize data.root  # Event visualization
-./bin/TPCAnalysis full data.root       # Full analysis
+```cpp
+// Query cross-table per analisi avanzate
+auto tableManager = std::make_shared<TableManager>();
+tableManager->importAllFromROOT("analyzed_data.root");
+
+// Trova hit di tracce muoniche sopra soglia energia
+auto muonHits = tableManager->query()
+    .from("Hits")
+    .join("HitCluster", "hitIndex")
+    .join("ClusterTrack", "clusterIndex") 
+    .join("Tracks", "trackIndex")
+    .where("Tracks.type == 'MUON' && Hits.amplitude > 10.0")
+    .select({"Hits.padX", "Hits.padY", "Hits.time", "Hits.amplitude"})
+    .execute();
+
+// Slice temporale ottimizzato
+auto slicer = TableSlicer(tableManager.get());
+auto driftHits = slicer.sliceHitsByTime(100.0, 400.0);  // finestra drift
+
+// Analisi drift velocity con nuova API
+DriftVelocityTask driftTask;
+driftTask.setInputTables(tableManager);
+driftTask.setTimeWindow(100.0, 400.0);
+driftTask.setTrackTypes({"MUON", "COSMIC"});
+auto driftVelocity = driftTask.calculateDriftVelocity();
 ```
 
 ## 🔧 Sviluppo
@@ -82,21 +123,22 @@ Refs: #issue-number"
 
 ### Prossimi Passi
 
-#### Fase 1: Base Implementation (Settimane 1-2)
+#### Fase 1: Table-Based Architecture (Settimane 1-2) 🚀 **IN CORSO**
 
-- [ ] **Completare implementazioni stub**
-  - [ ] Implementare algoritmi clustering (DBSCAN, KMeans)
-  - [ ] Implementare fitting tracce (RANSAC, Kalman)
-  - [ ] Migliorare conversione DataReader → TPCEvent
+- [x] **Architettura Tabelle**
+  - [x] Implementare strutture SOA (Events, Hits, Clusters, Tracks)
+  - [x] Tabelle di relazione (HitCluster, ClusterTrack, EventTrack)
+  - [x] TableManager con query fluent API
+  - [ ] Implementazioni complete dei metodi delle tabelle
 
-- [ ] **Testing Framework**
-  - [ ] Unit tests per ogni classe
-  - [ ] Integration tests per workflow completi
-  - [ ] Performance benchmarks
+- [ ] **Sistema Query e Slicing**
+  - [ ] DataQuery engine per query complesse cross-table
+  - [ ] TableSlicer per operazioni vectorizzate SIMD
+  - [ ] Ottimizzazioni performance per big data
 
-- [ ] **Compatibilità Legacy**
-  - [ ] Wrapper per funzioni esistenti (DriftVelocity, DLCgain)
-  - [ ] Script migrazione automatica
+- [ ] **Migrazione da Object-Oriented**
+  - [ ] Convertitori DataReader → Tables
+  - [ ] Wrapper per funzioni legacy (DriftVelocity, DLCgain)
   - [ ] Validazione risultati vs. codice esistente
 
 #### Fase 2: Advanced Features (Settimane 3-4)
