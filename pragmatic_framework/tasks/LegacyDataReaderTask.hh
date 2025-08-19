@@ -4,6 +4,7 @@
 #include "../core/TPCTask.hh"
 #include "../core/DataManager.hh"
 #include "../core/TPCConstants.hh"
+
 #include <iostream>
 #include <vector>
 #include <string>
@@ -17,14 +18,12 @@
 #include <TTree.h>
 
 /// @brief Task per caricare dati dal formato legacy
-/// Legge file ROOT con waveform e li converte in WaveformsTable compressa
-/// Versione semplificata che non usa DataReader per evitare dipendenze complesse
 class LegacyDataReaderTask : public TPCTask {
 private:
     Config _config;
     
     // Parametri configurabili
-    std::string _fileName;           // File ROOT da leggere
+    std::string _fileName;            // File ROOT da leggere
     std::string _treeName;            // Nome del tree ("events" o "analyzed")
     int _maxEvents;                   // Numero massimo eventi da leggere (-1 = tutti)
     bool _skipEmptyPads;              // Salta pad senza segnale significativo
@@ -57,7 +56,10 @@ public:
 
     /// @brief Configurazione del task
     void configure(const Config& config) override {
-        std::cout << "  Configuration Legacy Data Reader..." << std::endl;
+        // Configura logger prima di tutto
+        TPCTask::configure(config);
+
+        logInfo("Configuration of the Legacy Data Reader...");
 
         // Legge parametri dalla configurazione
         _fileName = _config.getString("input_file");
@@ -65,43 +67,42 @@ public:
         _maxEvents = static_cast<int>(_config.get("max_events"));
         _skipEmptyPads = _config.get("skip_empty_pads") > 0.5;
 
-        std::cout << "     File input: " << _fileName << std::endl;
-        std::cout << "     Tree name: " << _treeName << std::endl;
-        std::cout << "     Max events: " << (_maxEvents < 0 ? "all" : std::to_string(_maxEvents)) << std::endl;
-        std::cout << "     Skip empty pads: " << (_skipEmptyPads ? "yep" : "no") << std::endl;
-        
+        logInfo("File input: " + _fileName);
+        logInfo("Tree name: " + _treeName);
+        logInfo("Max events: " + (_maxEvents < 0 ? std::string("all") : std::to_string(_maxEvents)));
+        logInfo("Skip empty pads: " + std::string(_skipEmptyPads ? "yes" : "no"));
     }
 
     /// @brief Processo principale del task
     void process(DataManager& dataManager) override {
-        
-        std::cout << "Reading data from legacy format..." << std::endl;
+        logInfo("Reading data from legacy format...");
         
         // Get WaveformsTable from DataManager  
         auto waveformsTable = dataManager.getWaveforms();
         if (!waveformsTable) {
-            std::cout << "WaveformsTable not found in DataManager!" << std::endl;
+            logError("WaveformsTable not found in DataManager!");
             return;
         }
         
         // Main loop
         readAllEvents(waveformsTable);
 
-        std::cout << "     Reading completed: " << _eventsRead << " events, "
-                  << _waveformsRead << " waveforms" << std::endl;
+        logSuccess("Reading completed!");
     }
 
     void finalize() override {
-        std::cout << "  === RESULTS LEGACY DATA READER ===" << std::endl;
-        std::cout << "      Events read: " << _eventsRead << std::endl;
-        std::cout << "      Waveforms saved: " << _waveformsRead << std::endl;
-        std::cout << "      Waveforms skipped: " << _waveformsSkipped << std::endl;
+        logInfo("Events read: " + std::to_string(_eventsRead));
+        logInfo("Waveforms saved: " + std::to_string(_waveformsRead));
+        logInfo("Waveforms skipped: " + std::to_string(_waveformsSkipped));
 
         if (_totalSamplesOriginal > 0) {
             double compressionRatio = static_cast<double>(_totalSamplesOriginal) / _totalSamplesCompressed;
-            std::cout << "    Compression factor: " << std::fixed << std::setprecision(1) 
-                      << compressionRatio << "x" << std::endl;
+            std::stringstream ss;
+            ss << "Compression factor: " << std::fixed << std::setprecision(1) << compressionRatio << "x";
+            logInfo(ss.str());
         }
+        
+        TPCTask::finalize();
     }
 
     /// Access to config and results
@@ -118,16 +119,20 @@ private:
     
     void readAllEvents(std::shared_ptr<WaveformsTable> waveformsTable) {
         TFile* file = new TFile(_fileName.c_str(), "READ");
-        if(!file){
-            std::cout << "File not found !" << std::endl;
+        if(!file || file->IsZombie()){
+            logError("File not found or corrupted: " + _fileName);
             return;
         }
 
         TTree* tree = (TTree*)file->Get(_treeName.c_str());
         if(!tree){
-            std::cout << "Tree not found !" << std::endl;
+            logError("Tree not found: " + _treeName);
+            file->Close();
+            delete file;
             return;
         }
+
+        logInfo("Tree opened: " + std::to_string(tree->GetEntries()) + " events");
 
         double waveform[TPCConstants::PADS][TPCConstants::SAMPLES];
         int padStatus[TPCConstants::PADS];
@@ -136,16 +141,18 @@ private:
         int totalEntries = tree->GetEntries();
 
         int eventCount = 0;
-        int maxEvents = (_maxEvents < 0) ? INT_MAX : _maxEvents;
+        int maxEvents = (_maxEvents < 0) ? totalEntries : std::min(_maxEvents, totalEntries);
         std::vector<short> compressedWaveform;
         std::vector<int> timeIndices;
 
-        while (eventCount < totalEntries && eventCount < maxEvents) {
-            eventCount++;
+        logInfo("Starting to read " + std::to_string(maxEvents) + " events...");
+
+        while (eventCount < maxEvents) {
             tree->GetEntry(eventCount);
-            
-            if (eventCount % 100 == 0) {
-                std::cout << "     Event " << eventCount << "..." << std::endl;
+
+            // Progress every 100 events or if it's the last one
+            if (eventCount % 100 == 0 || eventCount == maxEvents - 1) {
+                logProgress("Reading events", eventCount + 1, maxEvents);
             }
             
             for (int pad = 0; pad < TPCConstants::PADS; ++pad) {
@@ -158,17 +165,20 @@ private:
                 _totalSamplesOriginal += TPCConstants::SAMPLES;
 
                 compressWaveform(waveform[pad], TPCConstants::SAMPLES, compressedWaveform, timeIndices);
-                waveformsTable->addWaveform(eventCount, pad, compressedWaveform, timeIndices);
+                waveformsTable->addWaveform(eventCount + 1, pad, compressedWaveform, timeIndices); 
 
                 _waveformsRead++;
 
                 const auto& lastSamples = waveformsTable->getSamples(waveformsTable->size() - 1);
                 _totalSamplesCompressed += lastSamples.size();
-
             }
 
             _eventsRead++;
+            eventCount++;
         }
+        
+        file->Close();
+        delete file;
     }
 
     void compressWaveform(const double* waveform, int samples, 

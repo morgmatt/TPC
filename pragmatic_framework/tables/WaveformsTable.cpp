@@ -3,7 +3,6 @@
 #include <cmath>
 #include <iomanip>
 
-
 std::vector<double> WaveformsTable::getFullWaveform(size_t wfIndex, int totalSamples) const {
     std::vector<double> fullWaveform(totalSamples, 0.0);
     
@@ -12,7 +11,7 @@ std::vector<double> WaveformsTable::getFullWaveform(size_t wfIndex, int totalSam
     const auto& samples = _samples[wfIndex];
     const auto& timeIndices = _timeIndices[wfIndex];
     
-    // Ricostruisci inserendo sample ai giusti indici temporali
+    // Reconstruct inserting at the right time indices
     for (size_t i = 0; i < samples.size() && i < timeIndices.size(); ++i) {
         int timeIndex = timeIndices[i];
         if (timeIndex >= 0 && timeIndex < totalSamples) {
@@ -34,15 +33,14 @@ std::vector<size_t> WaveformsTable::findWaveformsInEvent(int eventId) const {
 }
 
 void WaveformsTable::printInfo() const {
-    std::cout << "=== WaveformsTable Info ===" << std::endl;
-    std::cout << "Total waveforms: " << size() << std::endl;
-    
+    logHeader("WaveformsTable Info");
+    logInfo("Total waveforms: " + std::to_string(size()));
+
     if (empty()) {
-        std::cout << "Table is empty!" << std::endl;
+        logInfo("Table is empty!");
         return;
     }
     
-    // Statistiche compressione
     size_t totalCompressedSamples = 0;
     size_t totalOriginalSamples = size() * TPCConstants::SAMPLES;
     
@@ -51,45 +49,37 @@ void WaveformsTable::printInfo() const {
     }
     
     double compressionRatio = static_cast<double>(totalOriginalSamples) / totalCompressedSamples;
-    std::cout << "Compression ratio: " << std::fixed << std::setprecision(1) 
-              << compressionRatio << "x" << std::endl;
-    
-    // Range eventi e pad
+    logInfo("Compression ratio: " + std::to_string(compressionRatio) + "x");
+
     if (!_eventId.empty()) {
         int minEvent = *std::min_element(_eventId.begin(), _eventId.end());
         int maxEvent = *std::max_element(_eventId.begin(), _eventId.end());
-        std::cout << "Event range: [" << minEvent << ", " << maxEvent << "]" << std::endl;
-    }
-    
-    if (!_padId.empty()) {
-        int minPad = *std::min_element(_padId.begin(), _padId.end());
-        int maxPad = *std::max_element(_padId.begin(), _padId.end());
-        std::cout << "Pad range: [" << minPad << ", " << maxPad << "]" << std::endl;
+        logInfo("Event range: [" + std::to_string(minEvent) + ", " + std::to_string(maxEvent) + "]");
     }
 }
 
 void WaveformsTable::printWaveform(size_t wfIndex) const {
     if (wfIndex >= size()) {
-        std::cout << "Invalid waveform index: " << wfIndex << std::endl;
+        logError("Invalid waveform index: " + std::to_string(wfIndex));
         return;
     }
     
     auto [x, y] = padIdToCoords(_padId[wfIndex]);
-    std::cout << "Waveform " << wfIndex << ":" << std::endl;
-    std::cout << "  Event: " << _eventId[wfIndex] << std::endl;
-    std::cout << "  Pad: " << _padId[wfIndex] << " (x=" << x << ", y=" << y << ")" << std::endl;
-    std::cout << "  Compressed samples: " << _samples[wfIndex].size() << std::endl;
-    
-    // Mostra primi sample se ci sono
+    logInfo("Waveform " + std::to_string(wfIndex) + ":");
+    logInfo("  Event: " + std::to_string(_eventId[wfIndex]));
+    logInfo("  Pad: " + std::to_string(_padId[wfIndex]) + " (x=" + std::to_string(x) + ", y=" + std::to_string(y) + ")");
+    logInfo("  Compressed samples: " + std::to_string(_samples[wfIndex].size()));
+
+    // Show first samples
     const auto& samples = _samples[wfIndex];
     const auto& timeIndices = _timeIndices[wfIndex];
     if (!samples.empty()) {
-        std::cout << "  First few samples: ";
+        logInfo("  First few samples: ");
         size_t showCount = std::min(size_t(5), samples.size());
         for (size_t i = 0; i < showCount; ++i) {
-            std::cout << "t" << timeIndices[i] << "=" << samples[i] << " ";
+            logInfo("t" + std::to_string(timeIndices[i]) + "=" + std::to_string(samples[i]) + " ");
         }
-        if (samples.size() > showCount) std::cout << "...";
+        if (samples.size() > showCount) logInfo("...");
         std::cout << std::endl;
     }
 }

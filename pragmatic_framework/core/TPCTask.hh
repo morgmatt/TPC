@@ -4,6 +4,7 @@
 #include <string>
 #include <iostream>
 #include <map>
+#include "../utils/Log.hh"
 
 // Forward declarations
 class DataManager;
@@ -11,8 +12,15 @@ class Config;
 
 /// @brief Classe base per tutti i task TPC
 /// Ogni task è un "vagone" che può essere attaccato al workflow
+/// Ora con supporto logging avanzato
 class TPCTask {
+protected:
+    /// @brief Logger specifico del task
+    mutable TPCLogging::Logger _logger;
+    
 public:
+    TPCTask() : _logger(TPCLogging::LogLevel::INFO, "") {}
+    
     virtual ~TPCTask() = default;
 
     /// @brief Nome del task (per debug e logging)
@@ -21,13 +29,15 @@ public:
     /// @brief Configurazione del task (opzionale)
     /// @param config Oggetto configurazione (da file JSON o parametri)
     virtual void configure(const Config& config) {
-        // Default: non fa nulla, task semplici non hanno configurazione
+        // Configura il logger con il nome del task
+        _logger.setName(getName());
+        _logger.info("Task configurato");
     }
 
     /// @brief Inizializzazione del task (opzionale)
     /// Chiamato una volta prima di processare i dati
     virtual void initialize() {
-        // Default: non fa nulla
+        _logger.debug("Task inizializzato");
     }
 
     /// @brief Elaborazione dati - METODO PRINCIPALE
@@ -39,18 +49,28 @@ public:
     /// Chiamato una volta dopo aver processato tutti i dati
     /// Utile per salvare risultati, chiudere file, etc.
     virtual void finalize() {
-        // Default: non fa nulla
+        _logger.success("Task finalizzato");
     }
 
     /// @brief Metodo di convenienza per stampare info del task
     virtual void printInfo() const {
-        std::cout << "Task: " << getName() << std::endl;
+        _logger.info("Task: " + getName());
     }
 
-protected:
-    /// @brief Helper per logging semplice
-    void log(const std::string& message) const {
-        std::cout << "[" << getName() << "] " << message << std::endl;
+    // ===== LOGGING CONVENIENCE METHODS =====
+    
+    /// @brief Accesso al logger del task
+    TPCLogging::Logger& getLogger() { return _logger; }
+    const TPCLogging::Logger& getLogger() const { return _logger; }
+    
+    /// @brief Metodi di logging rapidi
+    void logError(const std::string& msg) const { _logger.error(msg); }
+    void logWarning(const std::string& msg) const { _logger.warning(msg); }
+    void logInfo(const std::string& msg) const { _logger.info(msg); }
+    void logDebug(const std::string& msg) const { _logger.debug(msg); }
+    void logSuccess(const std::string& msg) const { _logger.success(msg); }
+    void logProgress(const std::string& task, int current, int total) const { 
+        _logger.progress(task, current, total); 
     }
 };
 
