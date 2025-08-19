@@ -11,17 +11,20 @@
 #include "core/TPCTask.hh"       // Classe base per tutti i task
 #include "core/DataManager.hh"   // Gestore centralizzato dei dati
 #include "core/Workflow.hh"      // Sistema di workflow modulare
+#include "core/TPCConstants.hh"  // Costanti comuni TPC
 
 // ===== TABLES =====
 #include "tables/HitsTable.hh"   // Tabella per i hit TPC
+#include "tables/WaveformsTable.hh"  // Tabella per waveform compresse
 // TODO: Aggiungere altre tabelle
 // #include "tables/ClustersTable.hh"
 // #include "tables/TracksTable.hh"
 // #include "tables/EventsTable.hh"
 
 // ===== TASKS DISPONIBILI =====
-#include "tasks/DriftVelocityTask.hh"  // Analisi drift velocity
-#include "tasks/HitFinderTask.hh"      // Hit finding da raw data
+#include "tasks/DriftVelocityTask.hh"     // Analisi drift velocity
+#include "tasks/HitFinderTask.hh"         // Hit finding da raw data
+#include "tasks/LegacyDataReaderTask.hh"  // Caricamento dati legacy
 // TODO: Aggiungere altri task
 // #include "tasks/ClusteringTask.hh"
 // #include "tasks/TrackFindingTask.hh"

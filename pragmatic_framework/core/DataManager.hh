@@ -2,6 +2,7 @@
 #define DATA_MANAGER_HH
 
 #include "../tables/HitsTable.hh"
+#include "../tables/WaveformsTable.hh"
 #include <memory>
 #include <string>
 #include <iostream>
@@ -11,6 +12,7 @@
 class DataManager {
 private:
     std::shared_ptr<HitsTable> _hitsTable;
+    std::shared_ptr<WaveformsTable> _waveformsTable;
     // TODO: Aggiungere altre tabelle quando servono
     // std::shared_ptr<ClustersTable> _clustersTable;
     // std::shared_ptr<TracksTable> _tracksTable;
@@ -21,11 +23,17 @@ private:
 
 public:
     /// @brief Costruttore
-    DataManager() : _hitsTable(std::make_shared<HitsTable>()) {}
+    DataManager() : 
+        _hitsTable(std::make_shared<HitsTable>()),
+        _waveformsTable(std::make_shared<WaveformsTable>()) {}
 
     /// @brief Accesso alla tabella hit
     std::shared_ptr<HitsTable> getHits() { return _hitsTable; }
     const std::shared_ptr<HitsTable> getHits() const { return _hitsTable; }
+    
+    /// @brief Accesso alla tabella waveforms
+    std::shared_ptr<WaveformsTable> getWaveforms() { return _waveformsTable; }
+    const std::shared_ptr<WaveformsTable> getWaveforms() const { return _waveformsTable; }
 
     /// @brief Imposta file di input
     void setInputFile(const std::string& filename) { _inputFile = filename; }
@@ -65,6 +73,10 @@ public:
             std::cout << "Hits: " << _hitsTable->size() << " hit caricati" << std::endl;
         }
         
+        if (_waveformsTable) {
+            std::cout << "Waveforms: " << _waveformsTable->size() << " waveform caricate" << std::endl;
+        }
+        
         // TODO: Info altre tabelle
         std::cout << "=========================" << std::endl;
     }
@@ -72,6 +84,7 @@ public:
     /// @brief Reset di tutte le tabelle
     void clear() {
         if (_hitsTable) _hitsTable->clear();
+        if (_waveformsTable) _waveformsTable->clear();
         // TODO: Clear altre tabelle
     }
 };
