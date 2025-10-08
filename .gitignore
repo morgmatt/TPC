@@ -4,6 +4,7 @@ bin/
 obj/
 data/
 root_data/
+build/
 
 # === Object and compiled files ===
 *.o
