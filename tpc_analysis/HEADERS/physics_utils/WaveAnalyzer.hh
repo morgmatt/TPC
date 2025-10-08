@@ -1,13 +1,7 @@
 #ifndef TPC_ANALYSIS
 #define TPC_ANALYSIS
 
-#include "ConstantsTPC.hh"
-#include "Log.hh"
-
-#include <algorithm>
-#include <math.h>
-#include <TFile.h>
-#include <TTree.h>
+#include "../service_headers.hh"
 
 using namespace std;
 

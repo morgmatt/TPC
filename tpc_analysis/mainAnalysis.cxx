@@ -1,10 +1,5 @@
-#include "ConstantsTPC.hh"
-#include "Log.hh"
-#include "DataReader.hh"
-#include "WaveAnalyzer.hh"
-
-#include "DBSCAN.hh"
-#include "RANSAC.hh"
+#include "HEADERS/service_headers.hh"
+#include "HEADERS/physics_headers.hh"
 
 // AnalyzeFile(filename) and SingleEvent(filename, event) (already plotting) are the main entry points for processing data files.
     // they both call FindClusters() and ClassifyEvent() 

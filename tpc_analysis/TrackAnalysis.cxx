@@ -5,10 +5,7 @@
 // ResolutionHistograms: creates histograms of the residuals with the two methods described above
 //                       residues are collected into histograms as function of the z coord --> see trends in resolution
 
-#include "ConstantsTPC.hh"
-#include "GlobalFunctions.hh"
-#include "Log.hh"
-#include "DataReader.hh"
+#include "HEADERS/service_headers.hh"
 using namespace std;
 
 Logger ana_log(LogLevel::INFO);

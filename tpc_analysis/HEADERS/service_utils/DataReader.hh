@@ -1,7 +1,6 @@
 #ifndef DATA_READER
 #define DATA_READER
 
-#include "GlobalFunctions.hh"
 #include "ConstantsTPC.hh"
 #include "Log.hh"
 

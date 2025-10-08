@@ -1,6 +1,4 @@
-#include "ConstantsTPC.hh"
-#include "DataReader.hh"
-#include "Log.hh"
+#include "HEADERS/service_headers.hh"
 
 using namespace std;
 Logger laser_log(LogLevel::INFO);

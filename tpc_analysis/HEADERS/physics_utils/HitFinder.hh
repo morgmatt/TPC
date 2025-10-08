@@ -1,9 +1,7 @@
 #ifndef HIT_FINDER
 #define HIT_FINDER
-#include "ConstantsTPC.hh"
-#include "GlobalFunctions.hh"
-#include "DataReader.hh"
-#include "Log.hh"
+
+#include "../service_headers.hh"
 
 using namespace std;
 
