@@ -23,13 +23,18 @@ UTILSDIR = utils
 
 # Header dependencies
 CORE_HEADERS = $(COREDIR)/TPCTask.hh $(COREDIR)/DataManager.hh $(COREDIR)/Workflow.hh
-TABLE_HEADERS = $(TABLESDIR)/HitsTable.hh
-TASK_HEADERS = $(TASKSDIR)/DriftVelocityTask.hh $(TASKSDIR)/HitFinderTask.hh
+TABLE_HEADERS = $(TABLESDIR)/HitsTable.hh $(TABLESDIR)/WaveformsTable.hh $(TABLESDIR)/WaveformQualityTable.hh
+TASK_HEADERS = $(TASKSDIR)/DriftVelocityTask.hh $(TASKSDIR)/HitFinderTask.hh $(TASKSDIR)/LegacyDataReaderTask.hh $(TASKSDIR)/WaveformQualityAnalysisTask.hh $(TASKSDIR)/PulseExtractionTask.hh
 ALL_HEADERS = $(CORE_HEADERS) $(TABLE_HEADERS) $(TASK_HEADERS) TPCFramework.hh
 
 # Executable targets
-EXAMPLES = test_workflow test_multi_task test_framework
+EXAMPLES = test_workflow test_multi_task test_framework test_waveform_analysis
 EXAMPLE_SOURCES = $(EXAMPLESDIR)/test_workflow.cxx $(EXAMPLESDIR)/test_multi_task.cxx
+
+# Object files for libraries
+TABLE_OBJECTS = $(TABLESDIR)/WaveformQualityTable.o
+TASK_OBJECTS = $(TASKSDIR)/WaveformQualityAnalysisTask.o $(TASKSDIR)/PulseExtractionTask.o
+ALL_OBJECTS = $(TABLE_OBJECTS) $(TASK_OBJECTS)
 
 # ===================================
 # 🎯 MAIN TARGETS
@@ -37,6 +42,15 @@ EXAMPLE_SOURCES = $(EXAMPLESDIR)/test_workflow.cxx $(EXAMPLESDIR)/test_multi_tas
 
 all: $(EXAMPLES)
 	@echo "✅ Tutti gli esempi compilati con successo!"
+
+# Object file compilation rules
+$(TABLESDIR)/%.o: $(TABLESDIR)/%.cxx $(TABLE_HEADERS)
+	@echo "🔧 Compilando tabella $<..."
+	$(CXX) $(CXXFLAGS) $(INCLUDES) $(ROOTCFLAGS) -c $< -o $@
+
+$(TASKSDIR)/%.o: $(TASKSDIR)/%.cxx $(ALL_HEADERS)
+	@echo "🔧 Compilando task $<..."
+	$(CXX) $(CXXFLAGS) $(INCLUDES) $(ROOTCFLAGS) -c $< -o $@
 
 # Test del workflow base
 test_workflow: $(EXAMPLESDIR)/test_workflow.cxx $(ALL_HEADERS)
@@ -53,6 +67,11 @@ test_framework: examples/test_framework_main.cxx $(ALL_HEADERS)
 	@echo "🔧 Compilando test completo framework..."
 	$(CXX) $(CXXFLAGS) $(INCLUDES) $(ROOTCFLAGS) -o $@ $< $(ROOTLDFLAGS) $(ROOTLIBS)
 
+# Test analisi waveform (nuovo)
+test_waveform_analysis: examples/test_waveform_analysis.cxx $(ALL_HEADERS) $(ALL_OBJECTS)
+	@echo "🔧 Compilando test analisi waveform..."
+	$(CXX) $(CXXFLAGS) $(INCLUDES) $(ROOTCFLAGS) -o $@ $< $(ALL_OBJECTS) $(ROOTLDFLAGS) $(ROOTLIBS)
+
 # ===================================
 # 🧹 UTILITY TARGETS
 # ===================================
@@ -60,6 +79,7 @@ test_framework: examples/test_framework_main.cxx $(ALL_HEADERS)
 clean:
 	@echo "🧹 Pulizia file compilati..."
 	rm -f $(EXAMPLES) test_framework_main
+	rm -f $(ALL_OBJECTS)
 	@echo "✅ Pulizia completata!"
 
 # Esegue tutti i test

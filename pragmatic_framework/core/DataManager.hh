@@ -3,6 +3,7 @@
 
 #include "../tables/HitsTable.hh"
 #include "../tables/WaveformsTable.hh"
+#include "../tables/WaveformQualityTable.hh"
 #include <memory>
 #include <string>
 #include <iostream>
@@ -13,6 +14,7 @@ class DataManager {
 private:
     std::shared_ptr<HitsTable> _hitsTable;
     std::shared_ptr<WaveformsTable> _waveformsTable;
+    std::shared_ptr<WaveformQualityTable> _waveformQualityTable;
     // TODO: Aggiungere altre tabelle quando servono
     // std::shared_ptr<ClustersTable> _clustersTable;
     // std::shared_ptr<TracksTable> _tracksTable;
@@ -25,7 +27,8 @@ public:
     /// @brief Costruttore
     DataManager() : 
         _hitsTable(std::make_shared<HitsTable>()),
-        _waveformsTable(std::make_shared<WaveformsTable>()) {}
+        _waveformsTable(std::make_shared<WaveformsTable>()),
+        _waveformQualityTable(std::make_shared<WaveformQualityTable>()) {}
 
     /// @brief Accesso alla tabella hit
     std::shared_ptr<HitsTable> getHits() { return _hitsTable; }
@@ -34,6 +37,18 @@ public:
     /// @brief Accesso alla tabella waveforms
     std::shared_ptr<WaveformsTable> getWaveforms() { return _waveformsTable; }
     const std::shared_ptr<WaveformsTable> getWaveforms() const { return _waveformsTable; }
+
+    /// @brief Accesso diretto alla tabella waveforms (per compatibilità)
+    WaveformsTable& getWaveformsTable() { return *_waveformsTable; }
+    const WaveformsTable& getWaveformsTable() const { return *_waveformsTable; }
+    
+    /// @brief Accesso alla tabella qualità waveforms
+    std::shared_ptr<WaveformQualityTable> getWaveformQuality() { return _waveformQualityTable; }
+    const std::shared_ptr<WaveformQualityTable> getWaveformQuality() const { return _waveformQualityTable; }
+
+    /// @brief Accesso diretto alla tabella qualità waveforms
+    WaveformQualityTable& getWaveformQualityTable() { return *_waveformQualityTable; }
+    const WaveformQualityTable& getWaveformQualityTable() const { return *_waveformQualityTable; }
 
     /// @brief Imposta file di input
     void setInputFile(const std::string& filename) { _inputFile = filename; }
@@ -77,6 +92,10 @@ public:
             std::cout << "Waveforms: " << _waveformsTable->size() << " waveform caricate" << std::endl;
         }
         
+        if (_waveformQualityTable) {
+            std::cout << "Waveform Quality: " << _waveformQualityTable->size() << " quality entries" << std::endl;
+        }
+        
         // TODO: Info altre tabelle
         std::cout << "=========================" << std::endl;
     }
@@ -85,6 +104,7 @@ public:
     void clear() {
         if (_hitsTable) _hitsTable->clear();
         if (_waveformsTable) _waveformsTable->clear();
+        if (_waveformQualityTable) _waveformQualityTable->clear();
         // TODO: Clear altre tabelle
     }
 };
