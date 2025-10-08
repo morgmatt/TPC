@@ -1,8 +1,6 @@
-#include "ConstantsTPC.hh"
-#include "GlobalFunctions.hh"
-#include "Log.hh"
-#include "HitFinder.hh"
-#include "DataReader.hh"
+#include "HEADERS/service_headers.hh"
+#include "HEADERS/physics_headers.hh"
+
 using namespace std;
 
 Logger track_log(LogLevel::INFO);

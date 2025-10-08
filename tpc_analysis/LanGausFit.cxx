@@ -3,11 +3,6 @@
 
 // This is basically the LanGaus example provided in the ROOT manual
 
-#include "TH1.h"
-#include "TF1.h"
-#include "TROOT.h"
-#include "TStyle.h"
-#include "TMath.h"
 
 //Fit function: Convolution between a Landau and a Gaussian Distribution
 double langaufun(double *x, double *par) {

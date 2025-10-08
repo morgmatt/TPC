@@ -1,7 +1,4 @@
-#include "DataReader.hh"
-#include "Log.hh"
-#include "ConstantsTPC.hh"
-#include "GlobalFunctions.hh"
+#include "HEADERS/service_headers.hh"
 
 Logger logger2(LogLevel::INFO); 
 // logger2 not specifically tied to drift velocity or DLC gain (functions of this file), it is just a logger used in this file

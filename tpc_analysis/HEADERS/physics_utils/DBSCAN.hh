@@ -1,12 +1,7 @@
 #ifndef DBSCAN_HH
 #define DBSCAN_HH
 
-#include "ConstantsTPC.hh"
-
-#include <iostream>
-#include <vector>
-#include <cmath>
-#include <random>
+#include "../service_utils/ConstantsTPC.hh"
 
 using namespace std;
 

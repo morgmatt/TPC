@@ -1,15 +1,7 @@
 /// A set of functions to help the visualization of an event
-#include "ConstantsTPC.hh"
-#include "DataReader.hh"
-#include "GlobalFunctions.hh"
-#include "Log.hh"
+#include "HEADERS/service_headers.hh"
+#include "HEADERS/plotting_headers.hh"
 
-#include <TCanvas.h>
-#include <TGraph.h>
-#include <TH2D.h>
-#include <TROOT.h>
-#include <TPad.h>
-#include <TString.h>
 
 using namespace std;
 
@@ -52,7 +44,7 @@ void ShowWaveform(const string& inputFile, int theEvent = 10, int padx_left = 0,
     Float_t vSpacing = 0.0;
     Float_t hSpacing = 0.0;
 
-    CanvasPartition(C, nx, ny, lMargin, rMargin, bMargin, tMargin, vSpacing, hSpacing);
+    CommonPlotFunctions::CanvasPartition(C, nx, ny, lMargin, rMargin, bMargin, tMargin, vSpacing, hSpacing);
     TPad* pad[nx][ny];
     
     //Loop over all pads
