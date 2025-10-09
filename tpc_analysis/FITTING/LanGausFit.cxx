@@ -1,8 +1,5 @@
-// Functions to Fit an histogram with a convolution between a Landau and a Gaussian distribution
-// for DLC gain measurements
-
-// This is basically the LanGaus example provided in the ROOT manual
-
+// This needs to be reworked, better using RooFit to do this stuff
+// 
 
 //Fit function: Convolution between a Landau and a Gaussian Distribution
 double langaufun(double *x, double *par) {
