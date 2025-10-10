@@ -1,4 +1,5 @@
-
+#ifndef COMMON_PLOT_FUNCTIONS_HH
+#define COMMON_PLOT_FUNCTIONS_HH
 
 // Canvas plotting utilities
 namespace CommonPlotFunctions {
@@ -97,3 +98,5 @@ namespace CommonPlotFunctions {
       
 
 } // namespace CommonPlotFunctions
+
+#endif // COMMON_PLOT_FUNCTIONS_HH
