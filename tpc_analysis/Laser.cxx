@@ -1,7 +1,6 @@
 #include "HEADERS/service_headers.hh"
 
 using namespace std;
-Logger laser_log(LogLevel::INFO);
 
 void AnalyzeLaserResolution()
 {
@@ -16,7 +15,7 @@ void AnalyzeLaserResolution()
     int x_pad_thr = 25; // analysis is capped at x_pad 25, to avoid the alpha zone
     int good_event_threshold = 12; // minimum number of active pads to consider the event good
     
-    laser_log.header("Analyzing laser files for resolution study");
+    LOG_HEADER("Analyzing laser files for resolution study");
 
     for(size_t i = 0; i< y_laser_pos.size(); ++i){
         string filename ="analyzed_laser/laser-y" + to_string(y_laser_pos_1[i]) + "-" + to_string(y_laser_pos_2[i]) + ".root"; 
@@ -80,7 +79,7 @@ void AnalyzeLaserResolution()
     
     //This is to save the histograms in a file
     TFile *ff = TFile::Open("laser_canvas.root", "RECREATE"); 
-    if ( !ff ) {  laser_log.error("Cannot open file to save histograms");  return ;  }
+    if ( !ff ) {  LOG_ERROR("Cannot open file to save histograms");  return ;  }
     
     c0->Write();
     c1->Write();

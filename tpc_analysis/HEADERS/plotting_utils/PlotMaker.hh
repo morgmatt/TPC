@@ -529,7 +529,7 @@ void PlotMaker::CreatePlotWithResiduals(const char* xTitle, const char* yTitle, 
     _residualYTitle = residualYTitle;
 
     Initialize();
-    CommonPlotFunctions::CanvasPartition(_canvas, 1, 0.12, 0.07, 0.10, 0.05);
+    CommonPlotFunctions::ResidualPlotPartition(_canvas, 1, 0.12, 0.07, 0.10, 0.05);
 }
 
 void PlotMaker::CreateFrameHistogram() {

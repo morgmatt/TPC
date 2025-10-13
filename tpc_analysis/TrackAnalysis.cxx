@@ -1,4 +1,3 @@
-
 // Functions for the analysis of track properties
 // FindResiduals: finds residuals of hit points from the main linear fit of the track
 // FindDistances: the same, but taking one by one a point out of the fit (--> method to estimate the spatial resolution)
@@ -7,8 +6,6 @@
 
 #include "HEADERS/service_headers.hh"
 using namespace std;
-
-Logger ana_log(LogLevel::INFO);
 
 double Variance(const std::vector<double>& data) {
     if (data.size() < 2) return 0.0;
@@ -76,13 +73,13 @@ int ResolutionHistograms(const string& filename)
     // Open the file and the ttree
     TFile* file = TFile::Open(filename.c_str(), "READ");
     if(!file || file->IsZombie()) {
-        ana_log.error("Error when opening file: " + filename);
+        LOG_ERROR("Error when opening file: " + filename);
         return -1;
     }
     TTree* tree = nullptr;
     file->GetObject("tracks", tree);
     if(!tree) {
-        ana_log.error("Tree \"tracks\" not found.");
+        LOG_ERROR("Tree \"tracks\" not found.");
         file->Close();
         return -2;
     }
@@ -133,11 +130,11 @@ int ResolutionHistograms(const string& filename)
 
     // Loop on all entries/tracks
     Long64_t nEntries = tree->GetEntries();
-    ana_log.warning("Number of tree entries: " + to_string(nEntries));
+    LOG_WARNING("Number of tree entries: " + to_string(nEntries));
 
     for(Long64_t i = 0; i < nEntries; ++i) {
         if(i % 500 == 0){ 
-            ana_log.warning("Analyzing Entry " + to_string(i));
+            LOG_WARNING("Analyzing Entry " + to_string(i));
         }
 
         tree->GetEntry(i);

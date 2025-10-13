@@ -55,4 +55,14 @@ public:
     }
 };
 
+// Global logger instance
+static Logger globalLogger(LogLevel::INFO);
+
+#define SET_LOG_LEVEL(lvl) globalLogger.setLevel(lvl)
+#define LOG_ERROR(msg)   globalLogger.error(msg)
+#define LOG_WARNING(msg) globalLogger.warning(msg)
+#define LOG_INFO(msg)    globalLogger.info(msg)
+#define LOG_DEBUG(msg)   globalLogger.debug(msg)
+#define LOG_HEADER(msg)  globalLogger.header(msg)
+
 #endif

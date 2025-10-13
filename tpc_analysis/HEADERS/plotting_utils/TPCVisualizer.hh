@@ -58,7 +58,7 @@ private:
     double _zMax = 4096.0;
     
     // Color palette
-    int _colorPalette = 1; // Default ROOT palette
+    int _colorPalette = 1;
     
     // Grid settings
     bool _gridX = true;
@@ -116,12 +116,9 @@ private:
 
 
 TPCVisualizer::TPCVisualizer() {
-    // Setup default: vista classica come ShowPlots
     SetViews(ViewType::XY, ViewType::XY, ViewType::XZ, ViewType::YZ);
     SetFeatures(FeatureType::MAX_AMPLITUDE, FeatureType::MAX_TIME,
                 FeatureType::MAX_AMPLITUDE, FeatureType::MAX_AMPLITUDE);
-    
-    // Griglia abilitata di default
     _gridX = true;
     _gridY = true;
 }
@@ -285,7 +282,7 @@ void TPCVisualizer::SetupHistogram(TH2D* hist, ViewType view, FeatureType featur
     hist->GetYaxis()->SetTitleSize(16);
     hist->GetYaxis()->SetTitleOffset(1.6);
     hist->GetYaxis()->SetLabelOffset(0.01);
-
+    /*
     switch (feature) {
         case FeatureType::MAX_AMPLITUDE:
             hist->SetMinimum(0);
@@ -306,6 +303,11 @@ void TPCVisualizer::SetupHistogram(TH2D* hist, ViewType view, FeatureType featur
             }
             break;
     }
+    */
+    if (_useCustomRange) {
+                hist->SetMinimum(_zMin);
+                hist->SetMaximum(_zMax);
+            }
     
 }
 
@@ -379,7 +381,7 @@ void TPCVisualizer::FillHistogram(int row, int col, DataReader& reader) {
                 continue;
         }
 
-        // Fill histogram (use SetBinContent for XY, Fill for temporal projections)
+        // Fill histogram
         hist->SetBinContent(x + 1, y + 1, value);
         //if (std::abs(value) < 1.e-5 && feature == FeatureType::CLUSTER_ID){
         //    hist->SetBinContent(x + 1, y + 1, std::numeric_limits<double>::quiet_NaN());
@@ -397,13 +399,12 @@ void TPCVisualizer::Draw() {
     
     for (int i = 0; i < 2; i++) {
         for (int j = 0; j < 2; j++) {
-            int padIndex = i * 2 + j + 1; // ROOT pad numbering starts from 1
+            int padIndex = i * 2 + j + 1; 
             _canvas->cd(padIndex);
             
             if (_histograms[i][j]) {
                 _histograms[i][j]->Draw("COLZ");
                 
-                // Configura griglia se abilitata
                 TPad* pad = (TPad*)gPad;
                 if (pad) {
                     pad->SetGridx(_gridX);
@@ -425,7 +426,7 @@ void TPCVisualizer::Draw() {
     DrawEventInfo();
     for (const auto& text : _textAnnotations) {
         _latex->SetTextColor(text.color);
-        _latex->SetTextSize(text.size * 20); // Convert to font size
+        _latex->SetTextSize(text.size * 20); 
         _latex->DrawLatex(text.x, text.y, text.text.c_str());
     }
     
@@ -491,7 +492,7 @@ double TPCVisualizer::GetFeatureValue(DataReader& reader, int pad, FeatureType f
                 const auto& integrals = reader.getIntegrals();
                 return integrals[pad];
             } catch (...) {
-                return 0.0; // Tree doesn't have integrals
+                return -1.0; // Tree doesn't have integrals
             }
         case FeatureType::CLUSTER_ID:
             try {

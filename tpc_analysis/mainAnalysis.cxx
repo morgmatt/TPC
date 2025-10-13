@@ -6,113 +6,26 @@
     // - FindClusters() groups pulses into clusters and if bool shows a plot using ShowEventWithClusters()
     // - ClassifyEvent() determines the event type based on clusters.
 
-// DriftVelocity() is only run if explicitly called
-
-Logger logger(LogLevel::INFO);
-
-void ShowEventWithClusters(vector<Pulse>& pulsesXY)
-{
-    //Generate the histograms
-    TH2D* hA = new TH2D("hA_XY", "Max_Amplitude_XY", NPAD_X, 0, NPAD_X, NPAD_Y, 0, NPAD_Y);
-    TH2D* hCl = new TH2D("hCl_XY", "Clusters_XY", NPAD_X, 0, NPAD_X, NPAD_Y, 0, NPAD_Y);
-    TH2D* hA3 = new TH2D("hA_XZ", "Max_Amplitude_XZ", NPAD_X, 0, NPAD_X, SAMPLES, 0, SAMPLES);
-    TH2D* hA4 = new TH2D("hA_YZ", "Max_Amplitude_YZ", SAMPLES, 0, SAMPLES, NPAD_Y, 0, NPAD_Y); 
-    hA->SetTitle("Max Amplitude - XY view");
-    hCl->SetTitle("Clusters - XY view");
-    hA3->SetTitle("Max Amplitude - XZ view");
-    hA4->SetTitle("Max Amplitude - YZ view");
-    
-    hA->SetDirectory(gROOT);
-    hCl->SetDirectory(gROOT);
-    hA3->SetDirectory(gROOT);
-    hA4->SetDirectory(gROOT);
-
-    //Loop over all hits
-    for(size_t i = 0; i < pulsesXY.size(); i++){
-        auto pulse = pulsesXY[i];
-        int x = pulse.xpad;
-        int y = pulse.ypad;
-        int t = (int)pulse.time;
-        int cl = pulse.clusterID;
-        double ampl = pulse.amplitude;
-        hA->SetBinContent(x+1, y+1, ampl);
-        hCl->SetBinContent(x+1, y+1, cl);
-        hA3->SetBinContent(x+1, t+1, ampl);
-        hA4->SetBinContent(t+1, y+1,  ampl);
-    }
-    
-
-    //Setting up the canvas
-    gStyle->SetOptStat(0);
-    auto C2 = (TCanvas*) gROOT->FindObject("C2");
-    if (C2) delete C2;
-    C2 = new TCanvas("C2", "canvas", 1200, 700);
-    C2->SetFillStyle(4000);
-    C2->Divide(2, 2);
-
-    //Draw the histograms
-    C2->cd(1);
-    hA->GetYaxis()->SetLabelFont(43);
-    hA->GetYaxis()->SetLabelSize(16);
-    hA->GetYaxis()->SetLabelOffset(0.02);
-    hA->GetXaxis()->SetLabelFont(43);
-    hA->GetXaxis()->SetLabelSize(16);
-    hA->GetXaxis()->SetLabelOffset(0.02);
-    hA->Draw("COLZ");
-
-    C2->cd(4);
-    hA4->GetYaxis()->SetLabelFont(43);
-    hA4->GetYaxis()->SetLabelSize(16);
-    hA4->GetYaxis()->SetLabelOffset(0.02);
-    hA4->GetXaxis()->SetLabelFont(43);
-    hA4->GetXaxis()->SetLabelSize(16);
-    hA4->GetXaxis()->SetLabelOffset(0.02);
-    hA4->Draw("COLZ");
-
-    C2->cd(2);
-    hCl->GetYaxis()->SetLabelFont(43);
-    hCl->GetYaxis()->SetLabelSize(16);
-    hCl->GetYaxis()->SetLabelOffset(0.02);
-    hCl->GetXaxis()->SetLabelFont(43);
-    hCl->GetXaxis()->SetLabelSize(16);
-    hCl->GetXaxis()->SetLabelOffset(0.02);
-    hCl->Draw("COLZ");
-
-    C2->cd(3);
-    hA3->GetYaxis()->SetLabelFont(43);
-    hA3->GetYaxis()->SetLabelSize(16);
-    hA3->GetYaxis()->SetLabelOffset(0.02);
-    hA3->GetXaxis()->SetLabelFont(43);
-    hA3->GetXaxis()->SetLabelSize(16);
-    hA3->GetXaxis()->SetLabelOffset(0.02);
-    hA3->Draw("COLZ");
-
-    
-    C2->Update();
-    C2->Draw();
-
-}
-
-void FindClusters(vector<Pulse>& pulses, int theEvent, bool plot)
+void FindClusters(vector<Pulse>& pulses, int theEvent)
 {
         // 1. Convert the event into a set of Pulses for the analysis
-        logger.info("Conversion of tree entry into pulses");
+        LOG_INFO("Conversion of tree entry into pulses");
         vector<Pulse> pulsesCopy = pulses;
-        logger.debug(" > Found " + to_string((int)pulses.size()) + " pulses" );
-        
-        // 2. DBSCAN on two planes to first divide into clusters 
-        logger.info("Finding clusters with DBSCAN");
+        LOG_DEBUG(" > Found " + to_string((int)pulses.size()) + " pulses" );
+
+        // 2. DBSCAN on two planes to first divide into clusters
+        LOG_INFO("Finding clusters with DBSCAN");
         // DBScan on XY plane
         DBSCAN dbscan(3, 4, 0); //NB parameters are, in order: epsilon, min_points, planeID
         int clusters = dbscan.Scan(pulses);
-        logger.debug(" > Found " + to_string(clusters) + " clusters with XY scan" );
+        LOG_DEBUG(" > Found " + to_string(clusters) + " clusters with XY scan");
 
         // DBScan on YZ plane --> Scan on pulsesCopy
         dbscan.changeParameters(5, 4, 2);
         int clusters2 = dbscan.Scan(pulsesCopy);
-        logger.debug(" > Found " + to_string(clusters2) + " clusters with YZ scan" );
+        LOG_DEBUG(" > Found " + to_string(clusters2) + " clusters with YZ scan");
         // 3. Separate the alpha particles exploiting their uncorrelation in time
-        logger.info("Separating pulses relative to alpha particle using DBSCAN on yz" );
+        LOG_INFO("Separating pulses relative to alpha particle using DBSCAN on yz");
 
         set<int> alphaClusters;      // set of indices of pulses which refer to alpha particle
         map<int, set<int>> xy_to_yz; // map xy cluster --> set of yz cluster indices
@@ -208,10 +121,10 @@ void FindClusters(vector<Pulse>& pulses, int theEvent, bool plot)
             }
         }
 
-        logger.debug(" > Found " + to_string(alphaPads) + " pads possibly related to alpha event");
+        LOG_DEBUG(" > Found " + to_string(alphaPads) + " pads possibly related to alpha event");
 
         // 5. Extract Muon related Pulses to apply RANSAC and find multiple tracks
-        logger.info("Dividing multiple muon tracks with RANSAC");
+        LOG_INFO("Dividing multiple muon tracks with RANSAC");
         RANSAC ransac(5, 600, 10); //NB parameters are, in order: distance_thr, iterations, min_points
         vector<Pulse> muonPulses;
         vector<int> indexMap; // map for the muon Pulses: muonPulses[i] → pulses[indexMap[i]]
@@ -228,7 +141,7 @@ void FindClusters(vector<Pulse>& pulses, int theEvent, bool plot)
 
             int subtracks = ransac.MultipleTrackSearch(muonPulses);
 
-            logger.debug(" > Found " + to_string(subtracks) + " subTracks for cluster #" + to_string(cl));
+            LOG_DEBUG(" > Found " + to_string(subtracks) + " subTracks for cluster #" + to_string(cl));
 
             // 6. Assign new clusterID for every track
             int currentID = 1; 
@@ -246,15 +159,13 @@ void FindClusters(vector<Pulse>& pulses, int theEvent, bool plot)
                 ++currentID;
             }
         }
-        
-        logger.header("END OF CLUSTER SEARCH");
-        logger.info(string("Now pulses[].clusterID should have: \n")
+
+        LOG_HEADER("END OF CLUSTER SEARCH");
+        LOG_INFO(string("Now pulses[].clusterID should have: \n")
                      + "> -3 = unknown \n"
                      + "> -2 = noise \n"
                      + "> -1 = alphas \n"
                      + "> 10*A + B  = track, where B is main cluster from dbscan, A subtrack from ransac");
-        
-        if(plot) ShowEventWithClusters(pulses);   
 }
 
 EventType ClassifyEvent(const std::vector<Pulse>& pulses) {
@@ -290,23 +201,23 @@ EventType ClassifyEvent(const std::vector<Pulse>& pulses) {
 
 void SingleEvent(const string& filename, int theEvent)
 {
-    logger.setLevel(LogLevel::DEBUG);
+    SET_LOG_LEVEL(LogLevel::DEBUG);
     DataReader reader(filename, "events");
     reader.getEvent(theEvent);
 
-    logger.header("Finding clusters for event " + to_string(theEvent));
+    LOG_HEADER("Finding clusters for event " + to_string(theEvent));
 
     vector<Pulse> pulses = reader.EventPulseConversion();
-    FindClusters(pulses, theEvent, true);
+    FindClusters(pulses, theEvent);
     EventType evType = ClassifyEvent(pulses);
-    logger.info("This event is of type: " + EvTypeToString(evType));
+    LOG_INFO("This event is of type: " + EvTypeToString(evType));
+    SET_LOG_LEVEL(LogLevel::INFO);
 }
 
 int AnalyzeFile(const string& filename)
-// Creates the "analyzed" TTree of my ROOT file outputting it in a different path 
 {
-    logger.setLevel(LogLevel::WARNING);
-    //Initialize the reader and the analyzer
+    SET_LOG_LEVEL(LogLevel::WARNING);
+    
     DataReader reader(filename, "events");
 
     
@@ -324,14 +235,14 @@ int AnalyzeFile(const string& filename)
     //Cycle over the events
     int theEvent = 0;
     int types[6] = {};
-    while (reader.nextEvent()) { // for each event in the input file
+    while (reader.nextEvent()) {
 
         // Reset the anlyzer
         analyzer.ResetOutput();
 
         // Convert to pulses to find the clusters
         vector<Pulse> pulses = reader.EventPulseConversion();
-        FindClusters(pulses, theEvent, false);
+        FindClusters(pulses, theEvent);
         EventType evType = ClassifyEvent(pulses);
         int eventTypeInt = static_cast<int>(evType);
         types[eventTypeInt]++;
@@ -344,8 +255,8 @@ int AnalyzeFile(const string& filename)
             clusters[k] = p.clusterID;
             padStatus[k] = p.flag;
         }
-        
-        logger.info("This event is of type: " + EvTypeToString(evType) );
+
+        LOG_INFO("This event is of type: " + EvTypeToString(evType));
         pulses.clear();
 
         //Get the waveforms
@@ -357,8 +268,8 @@ int AnalyzeFile(const string& filename)
         analyzer.AnalyzeEvent(theEvent, eventTypeInt, wf);
         ++theEvent;
         if(theEvent % 500 == 0){ 
-            logger.warning("Analyzed event " + to_string(theEvent));
-            logger.warning(string("Collected a total of: \n")
+            LOG_WARNING("Analyzed event " + to_string(theEvent));
+            LOG_WARNING(string("Collected a total of: \n")
                             + OKCYAN + "====================================================================\n"
                             + "Noise Only : \t\t\t" + to_string(types[0]) + "\n"
                             + "Alpha Only : \t\t\t" + to_string(types[1]) + "\n"
@@ -372,8 +283,8 @@ int AnalyzeFile(const string& filename)
         //if(theEvent == 2000) break;
     }
 
-    logger.warning("End of file reached: analyzed " + to_string(theEvent) + " events");
-    logger.warning(string("Collected a total of: \n")
+    LOG_WARNING("End of file reached: analyzed " + to_string(theEvent) + " events");
+    LOG_WARNING(string("Collected a total of: \n")
                             + OKCYAN + "====================================================================\n"
                             + "Noise Only : \t\t\t" + to_string(types[0]) + "\n"
                             + "Alpha Only : \t\t\t" + to_string(types[1]) + "\n"
@@ -388,12 +299,6 @@ int AnalyzeFile(const string& filename)
     return 0;
 }
 
-
-
-
-
-
-
 void AnalyzeAllFiles() {
     const string& folder = "../root_data/laser";
     void *dir = gSystem->OpenDirectory(folder.c_str());
@@ -401,8 +306,7 @@ void AnalyzeAllFiles() {
 
     while ((entry = gSystem->GetDirEntry(dir))) {
         string fname(entry);
-        if (fname.size() > 5 && fname.substr(fname.size() - 5) == ".root"
-            && fname.find("R2025_05_20-") == 0) { // second condition to check if it starts with the prefix for the specific day
+        if (fname.size() > 5 && fname.substr(fname.size() - 5) == ".root" && fname.find("R2025_05_20-") == 0) { // second condition to check if it starts with the prefix for the specific day
             string fullpath = folder + "/" + fname;
             cout << "=== Processing file: " << fullpath << " ===" << endl;
             AnalyzeFile(fullpath);
