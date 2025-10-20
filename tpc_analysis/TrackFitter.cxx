@@ -43,10 +43,9 @@ bool LinearTrackFitter(const vector<Hit>& hits, double& slope, double& err_sl, d
     return r->IsValid();
 }
 
-int FindAndSaveTracks(const string& filename, bool mode = 0)
-// mode = 0 if tracks are VERTICAL
-// mode = 1 if tracks are HORIZONTAL
-{
+int FindAndSaveTracks(const string& filename, bool mode = 0){
+    // mode = 0 if tracks are VERTICAL
+    // mode = 1 if tracks are HORIZONTAL
 
     SET_LOG_LEVEL(LogLevel::INFO);
 

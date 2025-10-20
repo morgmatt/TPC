@@ -56,26 +56,32 @@ void AnalyzeLaserResolution()
         
     }
     // Plotting the results
-    TCanvas* c0 = new TCanvas("c0", "Mean n of active pads vs laser position", 800, 600);
-    c0->cd();
-    TGraph* g1 = new TGraph(y_laser_pos.size(), &y_laser_pos[0], &mean_n_active_pads[0]);
-    g1->SetTitle("Mean n of active pads vs y_{laser}; y_{laser} [mm]; n_{active}");
-    g1->SetMarkerStyle(20);
-    g1->Draw("APL");
-    
-    TCanvas* c1 = new TCanvas("c1", "good/total events vs laser position", 800, 600);
-    c1->cd();
-    TGraph* g2 = new TGraph(y_laser_pos.size(), &y_laser_pos[0], &n_good_events[0]);
-    g2->SetTitle("ratio good/total events vs y_{laser}; y_{laser} [mm]; r_{events}");
-    g2->SetMarkerStyle(20);
-    g2->Draw("APL");
+    // Plot
+    PlotMaker plotter;
+    plotter.SetCanvasSize(800, 600);
+    plotter.SetLegendPosition(0.55, 0.7, 0.85, 0.9);
+    plotter.SetLogScale(false, false);
 
-    TCanvas* c2 = new TCanvas("c2", "Mean amplitude vs laser position", 800, 600);
-    c2->cd();
-    TGraph* g3 = new TGraph(y_laser_pos.size(), &y_laser_pos[0], &mean_amplitudes[0]);
-    g3->SetTitle("Mean amplitude vs y_{laser}; y_{laser} [mm]; amplitude [ua]");
-    g3->SetMarkerStyle(20);
-    g3->Draw("APL");
+    plotter.SetAxisLimits(0, 8, -999, -999);
+    plotter.AddHistogram(g1, "<n_{active}>", kRed, 20, "PE");
+    plotter.CreatePlot("y_{laser} [mm]", "<n_{active}>");
+    plotter.Draw();
+    plotter.SavePlot("PLOTS/laser/active_pads.pdf");
+    plotter.Clear();
+
+    plotter.SetAxisLimits(0, 8, -999, -999);
+    plotter.AddHistogram(g2, "events ratio", kRed, 20, "PE");
+    plotter.CreatePlot("y_{laser} [mm]", "N_{good}/N_{total}");
+    plotter.Draw();
+    plotter.SavePlot("PLOTS/laser/events_ratio.pdf");
+    plotter.Clear();
+
+    plotter.SetAxisLimits(0, 8, -999, -999);
+    plotter.AddHistogram(g3, "<A>", kRed, 20, "PE");
+    plotter.CreatePlot("y_{laser} [mm]", "Amplitude <A> [a.u.]");
+    plotter.Draw();
+    plotter.SavePlot("PLOTS/laser/mean_amplitude.pdf");
+    plotter.Clear();
     
     //This is to save the histograms in a file
     TFile *ff = TFile::Open("laser_canvas.root", "RECREATE"); 

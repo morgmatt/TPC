@@ -20,8 +20,7 @@ double Variance(const std::vector<double>& data) {
     return squares_sum / (data.size() - 1);
 }
 
-vector<double> FindResiduals(vector<double>& x, vector<double>& y, const double& slope, const double& intercept)
-{
+vector<double> FindResiduals(vector<double>& x, vector<double>& y, const double& slope, const double& intercept) {
     double xmin = *std::min_element(x.begin(), x.end());
     double xmax = *std::max_element(x.begin(), x.end());
     TF1* f = new TF1("f", "[0]*x+[1]", xmin, xmax);
@@ -37,8 +36,7 @@ vector<double> FindResiduals(vector<double>& x, vector<double>& y, const double&
 
 }
 
-vector<double> FindDistances(vector<double>& x, vector<double>& y, vector<double>& ex, vector<double>& ey)
-{
+vector<double> FindDistances(vector<double>& x, vector<double>& y, vector<double>& ex, vector<double>& ey) {
     vector<double> dist;
 
     for(size_t i = 0; i < x.size(); ++i){
@@ -68,21 +66,9 @@ vector<double> FindDistances(vector<double>& x, vector<double>& y, vector<double
     return dist;
 }
 
-int ResolutionHistograms(const string& filename)
-{
-    // Open the file and the ttree
-    TFile* file = TFile::Open(filename.c_str(), "READ");
-    if(!file || file->IsZombie()) {
-        LOG_ERROR("Error when opening file: " + filename);
-        return -1;
-    }
-    TTree* tree = nullptr;
-    file->GetObject("tracks", tree);
-    if(!tree) {
-        LOG_ERROR("Tree \"tracks\" not found.");
-        file->Close();
-        return -2;
-    }
+int ResolutionHistograms(const string& filename) {
+
+    TTree* tree = FileReadingUtils::DataFrames::getTree(filename.c_str(), "tracks");
 
     // Variables for ttree reading
     vector<double>* x = nullptr;
@@ -126,7 +112,6 @@ int ResolutionHistograms(const string& filename)
     TH2D* hsigmatrack2 = new TH2D("h2_sigma_z", "#sigma_{track} vs drift distance z_{mean};Drift distance z_{mean} [cm];#sigma_{track} [mm];Counts", 22, 0, 22, 100, 0, 10);
     
     hsigmatrack2->SetDirectory(gROOT);
-    
 
     // Loop on all entries/tracks
     Long64_t nEntries = tree->GetEntries();
@@ -176,7 +161,6 @@ int ResolutionHistograms(const string& filename)
 
 
     }
-    file->Close();
 
     TProfile* profileX = hsigmatrack2->ProfileX();
     profileX->Rebin(2);
@@ -192,6 +176,19 @@ int ResolutionHistograms(const string& filename)
         hsigmatrack->SetBinContent(i, value * value);
         hsigmatrack->SetBinError(i, error * value * 2); 
     }
+
+    // Plot
+    PlotMaker plotter;
+    plotter.SetCanvasSize(800, 600);
+    plotter.SetLegendPosition(0.55, 0.7, 0.85, 0.9);
+    plotter.SetLogScale(false, false);
+
+    plotter.SetAxisLimits(0, 22, -999, -999);
+    plotter.AddHistogram(hsigmatrack, "#sigma^{2}(|#phi|<5°)", kRed, 20, "E1P");
+    plotter.CreatePlot("z_{drift} (cm)", "#sigma^{2} (mm^{2})");
+    plotter.Draw();
+    plotter.SavePlot("PLOTS/resolution/variance_muons.pdf");
+    plotter.Clear();
 
     TFile* outfile = new TFile("resolution-5deg.root", "RECREATE");
     hres->Write("",TObject::kOverwrite);

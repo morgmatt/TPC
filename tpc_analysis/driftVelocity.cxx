@@ -1,13 +1,12 @@
 #include "HEADERS/service_headers.hh"
 
-int DriftVelocity(const string& filename, const string& treename = "analyzed")
-{
+int DriftVelocity(const string& filename, const string& treename = "analyzed"){
     SET_LOG_LEVEL(LogLevel::INFO);
     DataReader reader(filename, treename);
     
-    TH1D* ht = new TH1D("ht_1_5kV", "Drift Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME);
-    TH1D* ht_anode = new TH1D("h_anode_1_5kV", "Anode Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME);
-    TH1D* ht_cathode = new TH1D("h_cathode_1_5kV", "Cathode Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME);
+    TH1D* ht = new TH1D("ht_1_5kV", "Drift Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME/1000);
+    TH1D* ht_anode = new TH1D("h_anode_1_5kV", "Anode Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME/1000);
+    TH1D* ht_cathode = new TH1D("h_cathode_1_5kV", "Cathode Time", SAMPLES, 0, SAMPLES*SAMPLING_TIME/1000);
 
     int theEvent = 0;
     while(reader.nextEvent()){
@@ -73,11 +72,11 @@ int DriftVelocity(const string& filename, const string& treename = "analyzed")
             LOG_DEBUG("> Time of y_max is " + to_string(t_maxy));
             LOG_DEBUG("> Time of y_min is " + to_string(t_miny));
             if(t_miny < t_maxy){
-                ht_cathode->Fill(TimeFromSample(t_maxy)); // the larger times corresponds to the drifting from cathode time
+                ht_cathode->Fill(TimeFromSample(t_maxy) / 1000.0); // the larger times corresponds to the drifting from cathode time
                 LOG_INFO("Adding to cathode times the value t = " + to_string(t_maxy));
             } 
             else{
-                ht_anode->Fill(TimeFromSample(t_maxy)); // the smaller time corresponds to the drifting from anode time
+                ht_anode->Fill(TimeFromSample(t_maxy) / 1000.0); // the smaller time corresponds to the drifting from anode time
                 LOG_INFO("Adding to anode times the value t = " + to_string(t_maxy));
             } 
         }
@@ -85,7 +84,7 @@ int DriftVelocity(const string& filename, const string& treename = "analyzed")
         // Fill all drift times in the main drift time histogram
         for(int k = 0; k < PADS; k++){ 
             if(clustID[k] > 0){ //If active and in a track
-                ht->Fill(TimeFromSample(maxT[k]));
+                ht->Fill(TimeFromSample(maxT[k]) / 1000.0);
             }
         }
 
@@ -94,21 +93,19 @@ int DriftVelocity(const string& filename, const string& treename = "analyzed")
         //if(theEvent == 10) break;
     }
 
-    // Histogram styling and drawing
-    ht->SetDirectory(gROOT); 
-    ht_cathode->SetDirectory(gROOT);
-    ht_anode->SetDirectory(gROOT); 
-    ht->SetTitle("Drift Time - cosmic rays;Time [ns];Counts");
-    ht_anode->SetLineColor(kRed);
-    ht_cathode->SetLineColor(kGreen+3);
+    // Plot
+    PlotMaker plotter;
+    plotter.SetCanvasSize(800, 600);
+    plotter.SetLegendPosition(0.55, 0.7, 0.85, 0.9);
+    plotter.SetLogScale(false, false);
 
-    
-    TCanvas* C = new TCanvas("C", "Drift_time", 800, 600); 
-    C->SetFillStyle(4000);
-
-    ht->Draw("HIST"); 
-    ht_anode->Draw("same");
-    ht_cathode->Draw("same");
+    plotter.SetAxisLimits(0, 20.440, -999, -999);
+    plotter.AddHistogram(ht_cathode, "t_{cathode}", kRed, 20, "HIST");
+    plotter.AddHistogram(ht_anode, "t_{anode}", kGreen+3, 20, "HIST");
+    plotter.CreatePlot("time t (#mus)", "Events / 0.04 #mus");
+    plotter.Draw();
+    plotter.SavePlot("PLOTS/drift_velocity/time_histograms.pdf");
+    plotter.Clear();
 
     /* //This is to save the histograms in a file
     TFile *ff = TFile::Open("v_drift_histo.root", "UPDATE");
@@ -125,8 +122,7 @@ int DriftVelocity(const string& filename, const string& treename = "analyzed")
 }
 
 
-int DLCgain(const string& filename, const string& treename = "analyzed") 
-{
+int DLCgain(const string& filename, const string& treename = "analyzed") {
     SET_LOG_LEVEL(LogLevel::INFO);  
     DataReader reader(filename, treename);
 
@@ -178,18 +174,19 @@ int DLCgain(const string& filename, const string& treename = "analyzed")
         theEvent++;
     }
 
-    // Histogram styling and drawing
+    // Plot
+    PlotMaker plotter;
+    plotter.SetCanvasSize(800, 600);
+    plotter.SetLegendPosition(0.55, 0.7, 0.85, 0.9);
+    plotter.SetLogScale(false, false);
 
-    hq->SetDirectory(gROOT); 
-    hq2->SetDirectory(gROOT);
-    hq->SetTitle("Charge distribution;Max Amplitude [ADC cts];Counts"); 
-    hq2->SetLineColor(kRed);
-    
-    TCanvas* C = new TCanvas("C", "Drift_time", 800, 600);
-    C->SetFillStyle(4000);
-
-    hq->Draw("HIST");
-    hq2->Draw("same");
+    plotter.SetAxisLimits(0, 1600, -999, -999);
+    plotter.AddHistogram(hq2, "primary charge", kRed, 20, "PE1");
+    //plotter.AddHistogram(ht_anode, "t_{anode}", kGreen+3, 20, "HIST");
+    plotter.CreatePlot("charge (a.u.)", "Events");
+    plotter.Draw();
+    plotter.SavePlot("PLOTS/dlc/charge_histogram.pdf");
+    plotter.Clear();
      
     
     //This is to save the histograms in a file
@@ -207,8 +204,7 @@ int DLCgain(const string& filename, const string& treename = "analyzed")
 
 
 
-int LampDLCgain(const string& filename, const string& treename = "analyzed") 
-{
+int LampDLCgain(const string& filename, const string& treename = "analyzed") {
     SET_LOG_LEVEL(LogLevel::WARNING); 
     DataReader reader(filename, treename); 
 
@@ -242,17 +238,19 @@ int LampDLCgain(const string& filename, const string& treename = "analyzed")
         
     }
 
-    // Histogram styling and drawing
+    // Plot
+    PlotMaker plotter;
+    plotter.SetCanvasSize(800, 600);
+    plotter.SetLegendPosition(0.55, 0.7, 0.85, 0.9);
+    plotter.SetLogScale(false, false);
 
-    hq->SetDirectory(gROOT); 
-    hq2->SetDirectory(gROOT);
-    hq->SetTitle("Charge distribution;Max Amplitude [ADC cts];Counts"); 
-    hq2->SetLineColor(kRed);
-    
-    TCanvas* C = new TCanvas("C", "Drift_time", 800, 600); 
-    C->SetFillStyle(4000); 
-
-    hq2->Draw("HIST"); 
+    plotter.SetAxisLimits(0, 1600, -999, -999);
+    plotter.AddHistogram(hq2, "primary charge", kRed, 20, "PE1");
+    //plotter.AddHistogram(ht_anode, "t_{anode}", kGreen+3, 20, "HIST");
+    plotter.CreatePlot("charge (a.u.)", "Events");
+    plotter.Draw();
+    plotter.SavePlot("PLOTS/dlc/charge_histogram.pdf");
+    plotter.Clear();
      
     
     //This is to save the histograms in a file

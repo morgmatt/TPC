@@ -44,6 +44,16 @@ namespace FileReadingUtils {
   } // namespace Histograms
 
   namespace DataFrames {
+    
+    TTree* getTree(const char* fileName, const char* treeName) {
+      auto file = FileReadingUtils::openFile(fileName);
+      TTree* tree = dynamic_cast<TTree*>(file->Get(treeName));
+      if (!tree) {
+        throw std::runtime_error(Form("Failed to retrieve tree: %s", treeName));
+      }
+      return tree;
+    }
+
     ROOT::RDataFrame createDF(const char* inputFileName, const char* treeName) {
 
       auto file = FileReadingUtils::openFile(inputFileName);
