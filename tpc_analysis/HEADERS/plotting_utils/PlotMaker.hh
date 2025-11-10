@@ -189,7 +189,7 @@ void PlotMaker::SetupStandardStyle() {
     _legend->SetMargin(0.1);
 
     _legend->AddEntry((TObject*)nullptr, "#bf{TPC Characterization}", "");
-    _legend->AddEntry((TObject*)nullptr, "Plot description", "");  
+    //_legend->AddEntry((TObject*)nullptr, "Cosmic muon run", "");  
     //_legend->AddEntry((TObject*)nullptr, "2024 apass1 MinBias", "");
 
 }
@@ -295,7 +295,7 @@ void PlotMaker::SetupGraph(TGraphErrors* graph, Color_t color, Style_t style) {
     graph->SetLineColor(color);
     graph->SetMarkerColor(color);
     graph->SetMarkerStyle(style);
-    graph->SetMarkerSize(0.8);
+    graph->SetMarkerSize(1.2);
 
     graph->SetTitle("");
 }

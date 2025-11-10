@@ -1,4 +1,5 @@
 #include "HEADERS/service_headers.hh"
+#include "HEADERS/plotting_headers.hh"
 
 int DriftVelocity(const string& filename, const string& treename = "analyzed"){
     SET_LOG_LEVEL(LogLevel::INFO);
@@ -93,15 +94,23 @@ int DriftVelocity(const string& filename, const string& treename = "analyzed"){
         //if(theEvent == 10) break;
     }
 
+    ht_cathode->Rebin(2);
+    ht_anode->Rebin(2);
     // Plot
     PlotMaker plotter;
     plotter.SetCanvasSize(800, 600);
-    plotter.SetLegendPosition(0.55, 0.7, 0.85, 0.9);
+    plotter.SetLegendPosition(0.6, 0.6, 0.9, 0.9);
     plotter.SetLogScale(false, false);
+    plotter.AddCustomLegendHeader("#bf{Drift velocity scan}");
+    plotter.AddCustomLegendHeader("#bf{Data:} cosmic muons");
+    plotter.AddCustomLegendHeader("VHV = 5 kV");
+  
 
-    plotter.SetAxisLimits(0, 20.440, -999, -999);
+    plotter.SetAxisLimits(3.5, 10, 0, 200);
     plotter.AddHistogram(ht_cathode, "t_{cathode}", kRed, 20, "HIST");
     plotter.AddHistogram(ht_anode, "t_{anode}", kGreen+3, 20, "HIST");
+    plotter.AddVerticalLine(4.105, "Expected t_{drift}", kBlack, 2, 2);
+    plotter.AddVerticalLine(7.135, "Expected t_{drift}", kBlack, 2, 2);
     plotter.CreatePlot("time t (#mus)", "Events / 0.04 #mus");
     plotter.Draw();
     plotter.SavePlot("PLOTS/drift_velocity/time_histograms.pdf");
