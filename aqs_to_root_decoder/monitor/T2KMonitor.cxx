@@ -68,6 +68,18 @@ int parse_cmd_args(int argc, char **argv, Param* p) {
       if (strncmp(argv[i], "--no-pydraw", 11) == 0) {
          p->NoDrawpadPy=true;
       }
+      if (strncmp(argv[i], "-o", 2) == 0) {
+         if ((i + 1) < argc) {
+            i++;
+            strcpy(&(p->out_dir[0]), argv[i]);
+            printf("Output directory : %s", p->out_dir);
+            printf("\n");
+         }
+         else {
+            printf("Missing argument after %s\n", argv[i]);
+            return (-1);
+         }
+      }
    }
    return (0);
 }
@@ -95,10 +107,10 @@ int main(int argc, char **argv) {
    else{
       cout << "File " << filename << " open" << endl;
    }
-
+   
    scan();
    cout << "Scan of the file completed..." << endl;
-   SinglePassEventLoop();
+   SinglePassEventLoop(param.out_dir);
    cout << "Writing in root file finished..." << endl;
    maxev = -1;
    prevmaxev = -1;

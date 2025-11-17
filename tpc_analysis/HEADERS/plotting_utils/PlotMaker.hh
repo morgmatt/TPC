@@ -188,9 +188,9 @@ void PlotMaker::SetupStandardStyle() {
     _legend->SetFillStyle(0);
     _legend->SetMargin(0.1);
 
-    _legend->AddEntry((TObject*)nullptr, "#bf{This work}", "");
-    _legend->AddEntry((TObject*)nullptr, "pp, #sqrt{s} = 13.6 TeV", "");  
-    _legend->AddEntry((TObject*)nullptr, "2024 apass1 MinBias", "");
+    _legend->AddEntry((TObject*)nullptr, "#bf{TPC Characterization}", "");
+    //_legend->AddEntry((TObject*)nullptr, "Cosmic muon run", "");  
+    //_legend->AddEntry((TObject*)nullptr, "2024 apass1 MinBias", "");
 
 }
 
@@ -295,7 +295,7 @@ void PlotMaker::SetupGraph(TGraphErrors* graph, Color_t color, Style_t style) {
     graph->SetLineColor(color);
     graph->SetMarkerColor(color);
     graph->SetMarkerStyle(style);
-    graph->SetMarkerSize(0.8);
+    graph->SetMarkerSize(1.2);
 
     graph->SetTitle("");
 }
@@ -529,7 +529,7 @@ void PlotMaker::CreatePlotWithResiduals(const char* xTitle, const char* yTitle, 
     _residualYTitle = residualYTitle;
 
     Initialize();
-    CommonPlotFunctions::CanvasPartition(_canvas, 1, 0.12, 0.07, 0.10, 0.05);
+    CommonPlotFunctions::ResidualPlotPartition(_canvas, 1, 0.12, 0.07, 0.10, 0.05);
 }
 
 void PlotMaker::CreateFrameHistogram() {

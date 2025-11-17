@@ -888,9 +888,9 @@ int WriteEvent(int ev0, RootWriter& writer) {
    return ret;
 }
 
-void SinglePassEventLoop() {
-    //ROOT writer initialization
-   std::string root_folder = "../root_data/";
+void SinglePassEventLoop(const char* output_dir) {
+   //ROOT writer initialization
+   std::string root_folder = output_dir;
    std::string root_extension = ".root";
    std::string input_filename = param.inp_file;
    size_t dot_pos = input_filename.rfind('.');
@@ -898,6 +898,7 @@ void SinglePassEventLoop() {
       input_filename = input_filename.substr(0, dot_pos);  // Remove extension from the file
    }
    std::string root_output_name = root_folder + input_filename + root_extension; //Output file name
+   
    RootWriter writer(root_output_name);
 
     // Initialize DAQ, mapping, pads

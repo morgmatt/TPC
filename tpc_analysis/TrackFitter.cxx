@@ -3,8 +3,6 @@
 
 using namespace std;
 
-Logger track_log(LogLevel::INFO);
-
 bool LinearTrackFitter(const vector<Hit>& hits, double& slope, double& err_sl, double& intercept, double& err_int, double& chi2, bool mode){
 
     //Fill a TGraphErrors with the hit points on xy plane
@@ -45,12 +43,11 @@ bool LinearTrackFitter(const vector<Hit>& hits, double& slope, double& err_sl, d
     return r->IsValid();
 }
 
-int FindAndSaveTracks(const string& filename, bool mode = 0)
-// mode = 0 if tracks are VERTICAL
-// mode = 1 if tracks are HORIZONTAL
-{
+int FindAndSaveTracks(const string& filename, bool mode = 0){
+    // mode = 0 if tracks are VERTICAL
+    // mode = 1 if tracks are HORIZONTAL
 
-    track_log.setLevel(LogLevel::WARNING);
+    SET_LOG_LEVEL(LogLevel::INFO);
 
     //Initialize the reader and the hitfinder
     DataReader reader(filename, "analyzed");
@@ -69,7 +66,7 @@ int FindAndSaveTracks(const string& filename, bool mode = 0)
     TFile* outfile = new TFile(root_output_name.c_str(), "RECREATE");
     TTree* tree = new TTree("tracks", "tracks");
     if(!tree){
-        track_log.error("Problem in creation of TTree (press a key...)");
+        LOG_ERROR("Problem in creation of TTree (press a key...)");
         cin.get();
         return -1;
     }
@@ -100,10 +97,10 @@ int FindAndSaveTracks(const string& filename, bool mode = 0)
     while (reader.nextEvent()) { 
 
         if(theEvent % 500 == 0){ 
-            track_log.warning("Analyzing event " + to_string(theEvent));
-            track_log.warning("Analyzed " + to_string(GoodEvents) + " good events");
-            track_log.warning("Analyzed " + to_string(GoodClusters) + " potential track clusters");
-            track_log.warning("Found " + to_string(NTracks) + " tracks");
+            LOG_WARNING("Analyzing event " + to_string(theEvent));
+            LOG_WARNING("Analyzed " + to_string(GoodEvents) + " good events");
+            LOG_WARNING("Analyzed " + to_string(GoodClusters) + " potential track clusters");
+            LOG_WARNING("Found " + to_string(NTracks) + " tracks");
         }
         //if(theEvent == 2000) break;
 
@@ -171,34 +168,28 @@ int FindAndSaveTracks(const string& filename, bool mode = 0)
         ++theEvent;
     }
 
-    track_log.warning("End of file reached: analyzed " + to_string(GoodEvents) + " good events \n \t  from a total of " + to_string(theEvent) + " events");
-    track_log.warning("Analyzed " + to_string(GoodClusters) + " potential track clusters in total");
-    track_log.warning("Found " + to_string(NTracks) + " tracks in total");
-    
+    LOG_WARNING("End of file reached: analyzed " + to_string(GoodEvents) + " good events \n \t  from a total of " + to_string(theEvent) + " events");
+    LOG_WARNING("Analyzed " + to_string(GoodClusters) + " potential track clusters in total");
+    LOG_WARNING("Found " + to_string(NTracks) + " tracks in total");
+
     //Close the file
     tree->Write("",TObject::kOverwrite);
     outfile->Close();
 
-
+    SET_LOG_LEVEL(LogLevel::INFO);
     return 0;
 }
 
 
 void FitAndShowTrack(const string& inputFile, bool mode = false) {
 
-    track_log.setLevel(LogLevel::DEBUG);
+    SET_LOG_LEVEL(LogLevel::DEBUG);
+    LOG_INFO("Starting FitAndShowTrack with input file: " + inputFile);
 
     //Initialize the Canvas for the visualization and some objects
     gStyle->SetOptStat(0);
     TCanvas* C = new TCanvas("C", "XY Plot with Tracks", 800, 600);
-    /*
-    TCanvas* C2 = new TCanvas("C2", "3D Hits Plot", 600, 600);
-    C->SetFillStyle(4000);
-    C2->SetFillStyle(4000);
-    C2->SetGrid();
-    */
     
-
     vector<TGraphErrors*> graphs;
     vector<TGraph2D*> graphs2d;
     vector<TF1*> fits;
@@ -207,15 +198,13 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
     TH2D* hA = new TH2D("hA_XY", "Max_Amplitude_XY", NPAD_X, 0, NPAD_X, NPAD_Y, 0, NPAD_Y);
     hA->SetTitle("Max Amplitude - XY view");
     hA->SetDirectory(gROOT);
-    TH3D *frame3D = new TH3D("frame3D", "TPC Active Volume;X (cm);Y (cm);time (#mu s)", NPAD_X+1, 0, NPAD_X+1, NPAD_Y+1, 0, NPAD_Y+1, 30, 0, 10);
-    frame3D->SetStats(0);
     
 
     //Initialize the reader and the hitfinder
     DataReader reader(inputFile, "analyzed");
     HitFinder hitfinder(1,1,10); //Params for hit search: x_gap (n pads), y_gap (n pads), time_window (n samples x2)
 
-    track_log.header("Showing events in file [" + inputFile + "]");
+    LOG_HEADER("Showing events in file [" + inputFile + "]");
     int theEv = 0;
     while(reader.nextEvent()) {
 
@@ -224,7 +213,7 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
             theEv++;
             continue;
         } 
-        track_log.info("Showing Event " + to_string(theEv) );
+        LOG_INFO("Showing Event " + to_string(theEv) );
 
         // Fill the th2 histo for the background
         auto& maxA = reader.getAmplitudeMax();
@@ -250,7 +239,7 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
             //Skip non-track clusters
             if(cl < 10) continue;
 
-            track_log.info("Analyzing cluster [" + to_string(cl) + "] with [" + to_string(indices.size()) + "] pulses");
+            LOG_INFO("Analyzing cluster [" + to_string(cl) + "] with [" + to_string(indices.size()) + "] pulses");
             //Select the pulses from the interested cluster
             vector<Pulse> clust_pulses;
             for (int idx : indices) {
@@ -265,19 +254,19 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
                 track_pts = hitfinder.FindHitsAlongY(clust_pulses);
             }
             if(track_pts.size() < 5){
-                track_log.info("Found not enough hits, only [" + to_string(track_pts.size()) + "], discard the cluster");
+                LOG_INFO("Found not enough hits, only [" + to_string(track_pts.size()) + "], discard the cluster");
                 continue;
             }
-            track_log.info("Found [" + to_string(track_pts.size()) + "] hits");
+            LOG_INFO("Found [" + to_string(track_pts.size()) + "] hits");
 
             //Fit the track
             double slope, err_sl, intercept, err_int, chi2;
             bool ok_fit = LinearTrackFitter(track_pts, slope, err_sl, intercept, err_int, chi2, mode);
             if(!ok_fit){
-                track_log.info("Fit not okay for this cluster, discarded");
+                LOG_INFO("Fit not okay for this cluster, discarded");
                 continue;
             } 
-            track_log.info("Fit is okay with chi2 / ndf  equal to [" + to_string(chi2) + " / " + to_string(track_pts.size() - 2) + "] --> Saved for plotting");
+            LOG_INFO("Fit is okay with chi2 / ndf  equal to [" + to_string(chi2) + " / " + to_string(track_pts.size() - 2) + "] --> Saved for plotting");
 
             //If everything is okay, generate the TGraph and the TF1 for some plotting
             x.clear(); y.clear(); 
@@ -286,7 +275,7 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
                 x.push_back(hit.x.first);
                 y.push_back(hit.y.first);
                 z.push_back(hit.time.first / 1000. - 4);
-                track_log.debug("hit coordinates are  x = " + to_string(hit.x.first) + " [cm] \t y = " + to_string(hit.y.first) + " [cm] \t z = " + to_string(hit.z.first) + " [cm]");
+                LOG_DEBUG("hit coordinates are  x = " + to_string(hit.x.first) + " [cm] \t y = " + to_string(hit.y.first) + " [cm] \t z = " + to_string(hit.z.first) + " [cm]");
                 
                 ex.push_back(hit.x.second);
                 ey.push_back(hit.y.second);
@@ -298,11 +287,6 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
             gr->SetMarkerColor(kRed);
             gr->SetLineColor(kRed);
             graphs.push_back(gr);
-
-            //TGraph2D* gr2d = new TGraph2D(x.size(), &x[0], &y[0], &z[0]);
-            //gr2d->SetMarkerStyle(20);
-            //gr2d->SetMarkerColor(kRed);
-            //graphs2d.push_back(gr2d);
 
             double xmin = *std::min_element(x.begin(), x.end());
             double xmax = *std::max_element(x.begin(), x.end());
@@ -319,7 +303,7 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
         }
 
         if(graphs.size() == 0 ) continue;
-        track_log.warning("Found a total of [" + to_string(graphs.size()) + "] tracks in this event");
+        LOG_WARNING("Found a total of [" + to_string(graphs.size()) + "] tracks in this event");
 
         // Draw the various objects in the XY canvas
         C->cd();
@@ -339,22 +323,13 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
         }
         C->Update();
 
-            /*
-        // Get to the 3d plot 
-        C2->cd();
-        frame3D->Draw("BOX");
-        for (auto gr : graphs2d) {
-            gr->Draw("PL SAME");
-        }
-        C2->Update();
-            */
-
             
         //Pass to the next event
         theEv+= 1;
-        track_log.warning("Press ENTER to continue, or 'q' followed by ENTER to quit.");
+        LOG_WARNING("Press ENTER to continue, or 'q' followed by ENTER to quit.");
         string input;
         getline(cin, input);
+
         //Delete all the old graphs
         pulses.clear();
         graphs.clear();
@@ -362,8 +337,11 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
         fits.clear();
         x.clear(); y.clear(); z.clear();
         ex.clear(); ey.clear();
+
         if (!input.empty() && input[0] == 'q') {
             break;
         }
     }
+
+    SET_LOG_LEVEL(LogLevel::INFO);
 }

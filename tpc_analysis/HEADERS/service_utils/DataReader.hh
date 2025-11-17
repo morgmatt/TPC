@@ -16,10 +16,7 @@ enum class TreeFormat
 };
 
 // DATA READER CLASS
-// Now it handles both analyzed and basic wf trees
-
 // This class reads the data from the ROOT file. 
-// EventPulseConversion() converts the data into one flat vector of Pulse objects. 
 
 class DataReader
 {
@@ -46,8 +43,8 @@ private:
 
     TreeFormat detectFormat(const string& treename)
     {
-        if (treename == "analyzed") return TreeFormat::Analyzed; // with extra branches like clusters, integrals, baselines, etc.
-        else if (treename == "events") return TreeFormat::Basic; // with only the basic branches: evID, waveforms, max amplitude, max time, pad status
+        if (treename == "analyzed") return TreeFormat::Analyzed;
+        else if (treename == "events") return TreeFormat::Basic;
         else {
             _logger.error( "Tree format not recognized [" + treename + "] (press a key...)" );
             cin.get();
