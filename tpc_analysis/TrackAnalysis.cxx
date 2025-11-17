@@ -5,6 +5,7 @@
 //                       residues are collected into histograms as function of the z coord --> see trends in resolution
 
 #include "HEADERS/service_headers.hh"
+#include "HEADERS/plotting_headers.hh"
 using namespace std;
 
 double Variance(const std::vector<double>& data) {
@@ -68,8 +69,17 @@ vector<double> FindDistances(vector<double>& x, vector<double>& y, vector<double
 
 int ResolutionHistograms(const string& filename) {
 
-    TTree* tree = FileReadingUtils::DataFrames::getTree(filename.c_str(), "tracks");
-
+    // Open the file and the ttree
+    TFile* file = TFile::Open(filename.c_str(), "READ");
+    if(!file || file->IsZombie()) {
+        return -1;
+    }
+    TTree* tree = nullptr;
+    file->GetObject("tracks", tree);
+    if(!tree) {
+        file->Close();
+        return -2;
+    }
     // Variables for ttree reading
     vector<double>* x = nullptr;
     vector<double>* y = nullptr;
@@ -129,7 +139,7 @@ int ResolutionHistograms(const string& filename) {
         if(x->size() < 20) continue;
         
         //Skip tracks with azimuthal angle > 0.1 rad (5.7° degrees)
-        if(abs(atan(slope)) > 0.09) continue;
+        if(abs(atan(slope)) > 0.09 && abs(atan(slope)) < 0.0002) continue;
         //if(abs(atan(slope)) > 0.524) continue;
         //if(abs(atan(slope)) > 0.0175) continue;
 
@@ -180,17 +190,20 @@ int ResolutionHistograms(const string& filename) {
     // Plot
     PlotMaker plotter;
     plotter.SetCanvasSize(800, 600);
-    plotter.SetLegendPosition(0.55, 0.7, 0.85, 0.9);
+    plotter.SetLegendPosition(0.55, 0.65, 0.85, 0.9);
     plotter.SetLogScale(false, false);
+    plotter.AddCustomLegendHeader("#bf{Resolution analysis}");
+    plotter.AddCustomLegendHeader("#bf{Data:} cosmic muons");
+    plotter.AddCustomLegendHeader("VHV = 5 kV");
 
-    plotter.SetAxisLimits(0, 22, -999, -999);
+    plotter.SetAxisLimits(0, 22, 3, 6);
     plotter.AddHistogram(hsigmatrack, "#sigma^{2}(|#phi|<5°)", kRed, 20, "E1P");
     plotter.CreatePlot("z_{drift} (cm)", "#sigma^{2} (mm^{2})");
     plotter.Draw();
     plotter.SavePlot("PLOTS/resolution/variance_muons.pdf");
     plotter.Clear();
 
-    TFile* outfile = new TFile("resolution-5deg.root", "RECREATE");
+    TFile* outfile = new TFile("new-resolution-5deg.root", "RECREATE");
     hres->Write("",TObject::kOverwrite);
     hdist->Write("",TObject::kOverwrite);
     hres2->Write("",TObject::kOverwrite);
