@@ -14,7 +14,9 @@ logbooks_data/             # Logbooks for tpc parameters and settings used for e
 ## Authors
 
 **Matteo Morgante** - <matteo.morgante@studenti.unipd.it> - Main author (tpc root analysis) and maintainer
+
 **Maria Palfy Alonso Alegre** - <maria.palfyalonsoalegre@studenti.unipd.it> - Main author (tpc root analysis)
+
 **Professor Gianmaria Collazuol** - <gianmaria.collazuol@unipd.it> - Project supervisor and main author (aqs decoder)
 
 ## License
