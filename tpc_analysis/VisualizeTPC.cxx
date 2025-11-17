@@ -28,7 +28,7 @@ void TPCVisualization(const string& inputFile) {
     LOG_HEADER("Starting TPC Visualization");
     LOG_INFO("Opening input file: " + inputFile);
     
-    for (int evt = 0; evt < 5; evt++) {
+    for (int evt = 100; evt < 200; evt++) {
         LOG_INFO("Processing Event " + to_string(evt));
 
         visualizer.VisualizeEvent(reader, evt);
@@ -124,6 +124,126 @@ void InteractiveTPCVisualization(const string& inputFile) {
     }
     
     reader.Close();
+}
+
+void TracksVisualization(const string& inputFile, int eventID = 10) {
+    
+    // Open the ROOT file and get the tree
+    TFile* file = TFile::Open(inputFile.c_str(), "READ");
+    if (!file || file->IsZombie()) {
+        LOG_ERROR("Cannot open file: " + inputFile);
+        return;
+    }
+    
+    TTree* tree = (TTree*)file->Get("tracks");
+    if (!tree) {
+        LOG_ERROR("Cannot find 'tracks' tree in file");
+        file->Close();
+        return;
+    }
+    
+    LOG_HEADER("Loading tracks from file: " + inputFile);
+    LOG_INFO("Total entries in tree: " + to_string(tree->GetEntries()));
+    
+    // Set up branch addresses for reading
+    vector<double>* x = nullptr;
+    vector<double>* y = nullptr;
+    vector<double>* z = nullptr;
+    vector<double>* ex = nullptr;
+    vector<double>* ey = nullptr;
+    vector<double>* ez = nullptr;
+    double slope, err_sl, intercept, err_int, chi2, charge;
+    int evtID;
+    
+    tree->SetBranchAddress("x", &x);
+    tree->SetBranchAddress("y", &y);
+    tree->SetBranchAddress("z", &z);
+    tree->SetBranchAddress("ex", &ex);
+    tree->SetBranchAddress("ey", &ey);
+    tree->SetBranchAddress("ez", &ez);
+    tree->SetBranchAddress("slope", &slope);
+    tree->SetBranchAddress("err_sl", &err_sl);
+    tree->SetBranchAddress("intercept", &intercept);
+    tree->SetBranchAddress("err_int", &err_int);
+    tree->SetBranchAddress("chi2", &chi2);
+    tree->SetBranchAddress("charge", &charge);
+    tree->SetBranchAddress("eventID", &evtID);
+    
+    // Create and configure the visualizer
+    TracksVisualizer visualizer;
+    visualizer.SetCanvasSize(700, 700);
+    visualizer.SetFitMode(false); // false = vertical tracks
+    visualizer.SetShowFitUncertainty(true);
+    visualizer.SetShowResidualStats(true);
+    visualizer.SetShowBackground(false);
+    visualizer.SetEventNumber(eventID);
+    visualizer.SetEventInfo("Event " + to_string(eventID));
+    
+    // Load tracks for the specified event
+    Long64_t nEntries = tree->GetEntries();
+    int tracksLoaded = 0;
+    
+    for (Long64_t i = 0; i < nEntries; ++i) {
+        tree->GetEntry(i);
+        
+        // Check if this entry matches the requested eventID
+        if (evtID != eventID) continue;
+        
+        // Create TrackInfo and fill it
+        TrackInfo track;
+        track.x = *x;
+        track.y = *y;
+        track.z = *z;
+        track.ex = *ex;
+        track.ey = *ey;
+        track.ez = *ez;
+        track.slope = slope;
+        track.err_slope = err_sl;
+        track.intercept = intercept;
+        track.err_intercept = err_int;
+        track.chi2 = chi2;
+        track.charge = charge;
+        track.eventID = evtID;
+        
+        visualizer.AddTrack(track);
+        tracksLoaded++;
+    }
+    
+    // Close the file (data is now copied to visualizer)
+    file->Close();
+    delete file;
+    
+    if (tracksLoaded == 0) {
+        LOG_WARNING("No tracks found for event " + to_string(eventID));
+        return;
+    }
+    
+    LOG_INFO("Loaded " + to_string(tracksLoaded) + " tracks for event " + to_string(eventID));
+    
+    // Initialize canvas and histograms
+    visualizer.Initialize();
+    visualizer.CreateFrameHistograms();
+    
+    // Visualize all tracks together
+    LOG_INFO("Drawing all tracks...");
+    visualizer.Draw();
+    
+    string filename = "PLOTS/visualizer/tracks_event_" + to_string(eventID) + ".pdf";
+    visualizer.SavePlot(filename.c_str());
+    LOG_INFO("Saved: " + filename);
+    
+    // Visualize individual tracks with residuals
+    for (int i = 0; i < visualizer.GetNumberOfTracks(); i++) {
+        LOG_INFO("Drawing track " + to_string(i) + "...");
+        visualizer.SetSelectedTrack(i);
+        visualizer.Draw();
+        
+        string trackFilename = "PLOTS/visualizer/track_" + to_string(i) + "_event_" + to_string(eventID) + ".pdf";
+        visualizer.SavePlot(trackFilename.c_str());
+        LOG_INFO("Saved: " + trackFilename);
+    }
+    
+    visualizer.PrintTrackSummary();
 }
 
 void ShowWaveform(const string& inputFile, int theEvent = 10, int padx_left = 0, int pady_bottom = 0, const int nx = 1, const int ny = 1){
@@ -223,7 +343,7 @@ void ShowWaveform(const string& inputFile, int theEvent = 10, int padx_left = 0,
             text.SetTextFont(43);
             text.SetTextSize(10);
             auto text_str = TString::Format("pad_%d_%d", i+padx_left, j+pady_bottom);
-            text.DrawTextNDC(XtoPad(0.9), YtoPad(0.8), text_str.Data());
+            text.DrawTextNDC(CommonPlotFunctions::XtoPad(0.9), CommonPlotFunctions::YtoPad(0.8), text_str.Data());
         }    
     }
     C->cd();
