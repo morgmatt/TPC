@@ -19,6 +19,7 @@ typedef enum _File_Format_List {
 typedef struct _Param {
 	char inp_dir[120]; // Aggiunto a mano... Non c'e' piu` in structure recenti di Denis 
 	char inp_file[120];
+	char out_dir[120];
 	FILE *fsrc;
 	int  has_no_run;
 	int  sample_index_offset_zs;
