@@ -7,21 +7,21 @@ void LanGausFit(const char* inputRootFile, const char* histogramName,
                 const char* csvFileName = "data_results.csv") 
 {
     // Fit range
-    double fit_start = 10;    // a.u.
-    double fit_end = 1000;   // a.u.
+    double fit_start = 1;    // a.u.
+    double fit_end = 300;   // a.u.
 
     // Get data histogram
     TH1D* h_signal = FileReadingUtils::Histograms::getTH1D(inputRootFile, histogramName);
     h_signal->SetDirectory(0);
-    h_signal->Rebin(2);
+    h_signal->Rebin(4);
 
-    RooRealVar charge("charge", "Charge", 5, 1000, "a.u.");
+    RooRealVar charge("charge", "Charge", 1, 500, "a.u.");
     //charge.setBins(1000, "cache");
     RooDataHist data("data", "Data", charge, h_signal);
     
     // Signal Landau distribution
-    RooRealVar mpv("mpv", "Most Probable Value", 200, 10, 400, "a.u.");
-    RooRealVar sigmaL("sigmaL", "Landau Width", 25, 30, 50, "a.u.");
+    RooRealVar mpv("mpv", "Most Probable Value", 200, 20, 400, "a.u.");
+    RooRealVar sigmaL("sigmaL", "Landau Width", 25, 2, 50, "a.u.");
     RooLandau landau("landau", "Landau", charge, mpv, sigmaL);
 
     RooRealVar nsig("nsig", "Signal Yield", 2000, 10, 5.e8);
@@ -63,7 +63,7 @@ void LanGausFit(const char* inputRootFile, const char* histogramName,
     //plotter.AddPdf(model, "Signal", kBlue, 2, "conv");
     //plotter.AddPdf(model, "Rot Bg", kGreen, 2, "bg_template_pdf");
     plotter.AddCustomLegendHeader("#bf{Data:} Cosmic muons");
-    plotter.AddCustomLegendHeader("#bf{HV:} 340 V");
+    plotter.AddCustomLegendHeader("#bf{HV:} 300 V");
     
     // Add fit results as text
     plotter.AddText(Form("Fit range (a.u.): [%.0f, %.0f]", fit_start, fit_end), 0.53, 0.50, 0.03);
