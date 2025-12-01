@@ -28,12 +28,12 @@ void TPCVisualization(const string& inputFile) {
     LOG_HEADER("Starting TPC Visualization");
     LOG_INFO("Opening input file: " + inputFile);
     
-    for (int evt = 100; evt < 200; evt++) {
+    for (int evt = 100; evt < 110; evt++) {
         LOG_INFO("Processing Event " + to_string(evt));
 
         visualizer.VisualizeEvent(reader, evt);
 
-        string filename = "PLOTS/visualizer/tpc_event_" + to_string(evt) + ".pdf";
+        string filename = "PLOTS/visualizer/tpc_laser_" + to_string(evt) + ".pdf";
         visualizer.SavePlot(filename.c_str());
 
         LOG_INFO("Saved: " + filename);

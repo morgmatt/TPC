@@ -118,8 +118,8 @@ void RooPlotMaker::SetupStandardStyle() {
     _legend->SetFillStyle(0);
     _legend->SetMargin(0.1);
 
-    _legend->AddEntry((TObject*)nullptr, "TPC Characterization", "");
-    _legend->AddEntry((TObject*)nullptr, "Plot description", "");
+    _legend->AddEntry((TObject*)nullptr, "#bf{TPC Characterization}", "");
+    _legend->AddEntry((TObject*)nullptr, "#bf{DLC gain scan}", "");
     //_legend->AddEntry((TObject*)nullptr, "2024 apass1 MinBias", "");
 
 }
@@ -178,7 +178,7 @@ void RooPlotMaker::AddPdf(RooAbsPdf& pdf, const char* label, Color_t color, Styl
         pdf.plotOn(_rooPlot, 
                    RooFit::LineColor(color), 
                    RooFit::LineStyle(style),
-                   RooFit::LineWidth(1),
+                   RooFit::LineWidth(2),
                    RooFit::Name(label),
                    RooFit::Precision(1e-6));
     }

@@ -3,6 +3,7 @@
 
 #include "../HEADERS/service_headers.hh"
 #include "../HEADERS/plotting_headers.hh"
+#include "../HEADERS/physics_headers.hh"
 
 #include "RooRealVar.h"
 #include "RooDataHist.h"
@@ -47,6 +48,7 @@ void SaveFitResultsToCSV(const char* csvFilename,
         csvFile << "FitStart,FitEnd,"
                 << "Mpv,MpvError,SigmaL,SigmaLError,"
                 << "sigmaGauss,sigmaGaussError,"
+                << "kPolya,kPolyaError,thetaPolya,thetaPolyaError,"
                 << "Nsig,NsigError,"
                 << "Chi2,NDF,Chi2NDF,PValue,FitStatus,edm\n";
     }
@@ -57,6 +59,8 @@ void SaveFitResultsToCSV(const char* csvFilename,
     RooRealVar* sigma = (RooRealVar*)params.find("sigmaL");
     RooRealVar* sigmaGauss = (RooRealVar*)params.find("sigmaGauss");
     RooRealVar* nsig = (RooRealVar*)params.find("nsig");
+    RooRealVar* kPolya = (RooRealVar*)params.find("kPolya");
+    RooRealVar* thetaPolya = (RooRealVar*)params.find("thetaPolya");
     
     // Write the results to csv format
     csvFile << std::fixed;
@@ -67,9 +71,13 @@ void SaveFitResultsToCSV(const char* csvFilename,
     csvFile << std::setprecision(8);
     if (mpv) csvFile << mpv->getVal() << "," << mpv->getError() << ",";
     else csvFile << "0,0,";
-    if (sigmaL) csvFile << sigmaL->getVal() << "," << sigmaL->getError() << ",";
+    if (sigma) csvFile << sigma->getVal() << "," << sigma->getError() << ",";
     else csvFile << "0,0,";
     if (sigmaGauss) csvFile << sigmaGauss->getVal() << "," << sigmaGauss->getError() << ",";
+    else csvFile << "0,0,";
+    if (kPolya) csvFile << kPolya->getVal() << "," << kPolya->getError() << ",";
+    else csvFile << "0,0,";
+    if (thetaPolya) csvFile << thetaPolya->getVal() << "," << thetaPolya->getError() << ",";
     else csvFile << "0,0,";
 
     csvFile << std::setprecision(2);

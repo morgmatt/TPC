@@ -188,17 +188,20 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
 
     //Initialize the Canvas for the visualization and some objects
     gStyle->SetOptStat(0);
-    TCanvas* C = new TCanvas("C", "XY Plot with Tracks", 800, 600);
+    TCanvas* C = new TCanvas("C", "XY Plot with Tracks", 750, 600);
+    TCanvas* C2 = new TCanvas("C2", "Residual Plot", 400, 600);
     
-    vector<TGraphErrors*> graphs;
+    vector<TGraphErrors*> graphs, residuals;
     vector<TGraph2D*> graphs2d;
     vector<TF1*> fits;
-    vector<double> x, y, z, ex, ey;
+    vector<double> x, y, z, ex, ey, res;
 
     TH2D* hA = new TH2D("hA_XY", "Max_Amplitude_XY", NPAD_X, 0, NPAD_X, NPAD_Y, 0, NPAD_Y);
     hA->SetTitle("Max Amplitude - XY view");
     hA->SetDirectory(gROOT);
-    
+    TH2D* hR = new TH2D("hR", "Residuals", 10, -0.9, 0.9, NPAD_Y, 0, NPAD_Y);
+    hR->SetTitle("Residuals");
+    hR->SetDirectory(gROOT);
 
     //Initialize the reader and the hitfinder
     DataReader reader(inputFile, "analyzed");
@@ -271,6 +274,7 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
             //If everything is okay, generate the TGraph and the TF1 for some plotting
             x.clear(); y.clear(); 
             ex.clear(); ey.clear(); 
+            res.clear();
             for (auto& hit : track_pts){
                 x.push_back(hit.x.first);
                 y.push_back(hit.y.first);
@@ -300,6 +304,25 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
                 f->SetParameters(slope, intercept);
             }
             fits.push_back(f);  
+
+            //Compute residuals
+            for (size_t i = 0; i < x.size(); i++){
+                double y_fit;
+                if(!mode){
+                    y_fit = f->GetX(y[i], 0, NPAD_X);
+                    res.push_back(x[i] - y_fit);
+                    
+                } else {
+                    y_fit = f->Eval(y[i]);
+                    res.push_back(y[i] - y_fit);
+                }
+                LOG_DEBUG("Residual for point " + to_string(i) + " is " + to_string(res.back()));
+            }
+            TGraphErrors* gr_res = new TGraphErrors(x.size(), &res[0], &y[0], &ex[0], &ey[0]);
+            gr_res->SetMarkerStyle(20);
+            gr_res->SetMarkerColor(kRed);
+            gr_res->SetLineColor(kRed);
+            residuals.push_back(gr_res);
         }
 
         if(graphs.size() == 0 ) continue;
@@ -307,13 +330,31 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
 
         // Draw the various objects in the XY canvas
         C->cd();
+        C->SetLeftMargin(0.10);
+        C->SetRightMargin(0.15);
+        C->SetBottomMargin(0.11);
+        C->SetTopMargin(0.08);
         hA->SetDirectory(gROOT);
+        hA->SetTitle("Track Fitting - XY view;X [cm]; Y [cm]; A_{max} [ADC]");
+        hA->SetTitleFont(43);
+        hA->SetTitleSize(20);
         hA->GetYaxis()->SetLabelFont(43);
-        hA->GetYaxis()->SetLabelSize(16);
+        hA->GetYaxis()->SetLabelSize(20);
+        hA->GetYaxis()->SetTitleFont(43);
+        hA->GetYaxis()->SetTitleSize(20);
         hA->GetYaxis()->SetLabelOffset(0.02);
+        hA->GetYaxis()->SetTitleOffset(1.6);
         hA->GetXaxis()->SetLabelFont(43);
-        hA->GetXaxis()->SetLabelSize(16);
+        hA->GetXaxis()->SetLabelSize(20);
+        hA->GetXaxis()->SetTitleFont(43);
+        hA->GetXaxis()->SetTitleSize(20);
         hA->GetXaxis()->SetLabelOffset(0.02);
+        hA->GetXaxis()->SetTitleOffset(1.5);
+        hA->GetZaxis()->SetLabelFont(43);
+        hA->GetZaxis()->SetLabelSize(20);
+        hA->GetZaxis()->SetTitleFont(43);
+        hA->GetZaxis()->SetTitleSize(20);
+        hA->GetZaxis()->SetTitleOffset(1.9);
         hA->Draw("COLZ");
         for (auto gr : graphs) {
             gr->Draw("PE SAME");  
@@ -322,8 +363,41 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
             f->Draw("L SAME");
         }
         C->Update();
+        
 
-            
+        // Draw the various objects in the Residuals canvas
+        C2->cd();
+        C2->SetLeftMargin(0.15);
+        C2->SetRightMargin(0.05);
+        C2->SetBottomMargin(0.11);
+        C2->SetTopMargin(0.08);
+        hR->SetDirectory(gROOT);
+        hR->SetTitle("Residuals;Residual [cm]; Y [cm]");
+        hR->SetTitleFont(43);
+        hR->SetTitleSize(20);
+        hR->GetYaxis()->SetLabelFont(43);
+        hR->GetYaxis()->SetLabelSize(20);
+        hR->GetYaxis()->SetTitleFont(43);
+        hR->GetYaxis()->SetTitleSize(20);
+        hR->GetYaxis()->SetTitleOffset(1.6);
+        hR->GetYaxis()->SetLabelOffset(0.02);
+        hR->GetXaxis()->SetLabelFont(43);
+        hR->GetXaxis()->SetTitleFont(43);
+        hR->GetXaxis()->SetTitleSize(20);
+        hR->GetXaxis()->SetTitleOffset(1.5);
+        hR->GetXaxis()->SetLabelSize(20);
+        hR->GetXaxis()->SetLabelOffset(0.02);
+        hR->Draw("COLZ");
+        for (auto gr_res : residuals) {
+            gr_res->Draw("PE SAME");
+        }
+        TLine* line = new TLine(0, 0, 0, NPAD_Y);
+        line->SetLineColor(kBlack);
+        line->SetLineStyle(2);
+        line->SetLineWidth(2);
+        line->Draw("SAME");
+        C2->Update();
+  
         //Pass to the next event
         theEv+= 1;
         LOG_WARNING("Press ENTER to continue, or 'q' followed by ENTER to quit.");
@@ -333,10 +407,15 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
         //Delete all the old graphs
         pulses.clear();
         graphs.clear();
+        residuals.clear();
         graphs2d.clear();
         fits.clear();
         x.clear(); y.clear(); z.clear();
         ex.clear(); ey.clear();
+
+        // Save Canvases
+        C->SaveAs(Form("PLOTS/visualizer/tracks_detail/TrackFit_Event%d.pdf", theEv-1));
+        C2->SaveAs(Form("PLOTS/visualizer/tracks_detail/Residuals_Event%d.pdf", theEv-1));
 
         if (!input.empty() && input[0] == 'q') {
             break;

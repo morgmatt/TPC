@@ -135,8 +135,8 @@ int DLCgain(const string& filename, const string& treename = "analyzed") {
     SET_LOG_LEVEL(LogLevel::INFO);  
     DataReader reader(filename, treename);
 
-    TH1D* hq = new TH1D("hq_340V", "Charge", 2000, 0, 2000); 
-    TH1D* hq2 = new TH1D("hq_prim_340V", "Charge", 2000, 0, 2000);
+    TH1D* hq = new TH1D("hq", "Charge", 2000, 0, 2000); 
+    TH1D* hq2 = new TH1D("hq_prim", "Charge", 2000, 0, 2000);
     
     int theEvent = 0;
     while(reader.nextEvent()){  
