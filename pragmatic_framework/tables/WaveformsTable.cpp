@@ -1,4 +1,5 @@
 #include "WaveformsTable.hh"
+#include "../utils/Log.hh"
 #include <algorithm>
 #include <cmath>
 #include <iomanip>
@@ -33,11 +34,11 @@ std::vector<size_t> WaveformsTable::findWaveformsInEvent(int eventId) const {
 }
 
 void WaveformsTable::printInfo() const {
-    logHeader("WaveformsTable Info");
-    logInfo("Total waveforms: " + std::to_string(size()));
+    TPCLogging::logHeader("WaveformsTable Info");
+    TPCLogging::logInfo("Total waveforms: " + std::to_string(size()));
 
     if (empty()) {
-        logInfo("Table is empty!");
+        TPCLogging::logInfo("Table is empty!");
         return;
     }
     
@@ -49,38 +50,38 @@ void WaveformsTable::printInfo() const {
     }
     
     double compressionRatio = static_cast<double>(totalOriginalSamples) / totalCompressedSamples;
-    logInfo("Compression ratio: " + std::to_string(compressionRatio) + "x");
+    TPCLogging::logInfo("Compression ratio: " + std::to_string(compressionRatio) + "x");
 
     if (!_eventId.empty()) {
         int minEvent = *std::min_element(_eventId.begin(), _eventId.end());
         int maxEvent = *std::max_element(_eventId.begin(), _eventId.end());
-        logInfo("Event range: [" + std::to_string(minEvent) + ", " + std::to_string(maxEvent) + "]");
+        TPCLogging::logInfo("Event range: [" + std::to_string(minEvent) + ", " + std::to_string(maxEvent) + "]");
     }
 }
 
 void WaveformsTable::printWaveform(size_t wfIndex) const {
     if (wfIndex >= size()) {
-        logError("Invalid waveform index: " + std::to_string(wfIndex));
+        TPCLogging::logError("Invalid waveform index: " + std::to_string(wfIndex));
         return;
     }
     
-    auto [x, y] = padIdToCoords(_padId[wfIndex]);
-    logInfo("Waveform " + std::to_string(wfIndex) + ":");
-    logInfo("  Event: " + std::to_string(_eventId[wfIndex]));
-    logInfo("  Pad: " + std::to_string(_padId[wfIndex]) + " (x=" + std::to_string(x) + ", y=" + std::to_string(y) + ")");
-    logInfo("  Compressed samples: " + std::to_string(_samples[wfIndex].size()));
+    TPCLogging::logInfo("Waveform " + std::to_string(wfIndex) + ":");
+    TPCLogging::logInfo("  Event: " + std::to_string(_eventId[wfIndex]));
+    TPCLogging::logInfo("  Pad: " + std::to_string(_padId[wfIndex]));
+    TPCLogging::logInfo("  Compressed samples: " + std::to_string(_samples[wfIndex].size()));
 
     // Show first samples
     const auto& samples = _samples[wfIndex];
     const auto& timeIndices = _timeIndices[wfIndex];
     if (!samples.empty()) {
-        logInfo("  First few samples: ");
+        TPCLogging::logInfo("  First few samples: ");
         size_t showCount = std::min(size_t(5), samples.size());
         for (size_t i = 0; i < showCount; ++i) {
-            logInfo("t" + std::to_string(timeIndices[i]) + "=" + std::to_string(samples[i]) + " ");
+            TPCLogging::logInfo("    t" + std::to_string(timeIndices[i]) + "=" + std::to_string(samples[i]));
         }
-        if (samples.size() > showCount) logInfo("...");
-        std::cout << std::endl;
+        if (samples.size() > showCount) {
+            TPCLogging::logInfo("    ...");
+        }
     }
 }
 

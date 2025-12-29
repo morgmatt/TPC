@@ -10,7 +10,8 @@ int main() {
     
     // Crea workflow e data manager
     Workflow workflow;
-    DataManager dataManager;
+    // Usa il DataManager del workflow invece di crearne uno locale
+    auto dataManager = workflow.getDataManager();
     
     // Crea il task di caricamento legacy
     auto legacyReader = std::make_shared<LegacyDataReaderTask>();
@@ -25,11 +26,8 @@ int main() {
     config.set("skip_empty_pads", 1.0);                                    // Salta pad vuoti
     config.set("noise_threshold", 5.0);                                    // Soglia compressione
     
-    // Aggiungi task al workflow
-    workflow.addTask(legacyReader);
-    
     // OPZIONE A: Test con file vero (se esiste)
-    std::string testFile = "/home/matteo_morgante/TPC/data/first_acquisition/R2025_04_01-16_03_29-000.aqs";
+    std::string testFile = "/home/matteo_morgante/projects/TPC/root_data/muons/R2025_04_01-18_36_01-000.root";
     
     // Verifica se il file esiste
     std::ifstream file(testFile);
@@ -37,15 +35,23 @@ int main() {
         std::cout << "📁 Trovato file di test: " << testFile << std::endl;
         config.set("input_file", testFile);
         
+        // Configura il task PRIMA di aggiungerlo al workflow
+        legacyReader->configure(config);
+    }
+    
+    // Aggiungi task al workflow
+    workflow.addTask(legacyReader);
+    
+    if (file.good()) {
         // Esegui il workflow
         std::cout << std::endl << "🚀 Eseguendo workflow..." << std::endl;
         workflow.run();
         
         // Mostra risultati
         std::cout << std::endl << "📊 Risultati caricamento:" << std::endl;
-        dataManager.printInfo();
+        dataManager->printInfo();
         
-        auto wfTable = dataManager.getWaveforms();
+        auto wfTable = dataManager->getWaveforms();
         if (wfTable && !wfTable->empty()) {
             std::cout << std::endl;
             wfTable->printInfo();

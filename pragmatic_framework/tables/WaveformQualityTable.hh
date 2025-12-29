@@ -4,6 +4,7 @@
 #include <vector>
 #include <iostream>
 #include <string>
+#include <cstdint>
 
 /// @brief Tabella per contenere gli indici di qualità delle waveforms
 /// Collega ogni waveform (identificata da global index) ai suoi parametri di qualità

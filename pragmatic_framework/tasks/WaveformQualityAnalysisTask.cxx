@@ -1,18 +1,17 @@
 #include "WaveformQualityAnalysisTask.hh"
-#include "../core/Logger.hh"
 
 #include <iostream>
 #include <iomanip>
 
 void WaveformQualityAnalysisTask::execute(DataManager& dataManager) {
-    Logger::info("WaveformQualityAnalysisTask", "Starting waveform quality analysis...");
+    // // Logger::info("WaveformQualityAnalysisTask", "Starting waveform quality analysis...");
     
     // Accesso alle tabelle
     const auto& waveforms = dataManager.getWaveformsTable();
     auto& qualityTable = dataManager.getWaveformQualityTable();
     
     if (waveforms.empty()) {
-        Logger::warning("WaveformQualityAnalysisTask", "No waveforms to analyze!");
+        // // Logger::warning("WaveformQualityAnalysisTask", "No waveforms to analyze!");
         return;
     }
     
@@ -28,7 +27,7 @@ void WaveformQualityAnalysisTask::execute(DataManager& dataManager) {
     // Svuota la tabella qualità (nel caso di re-run)
     qualityTable.clear();
     
-    Logger::info("WaveformQualityAnalysisTask", 
+    // Logger::info("WaveformQualityAnalysisTask", 
                 "Analyzing " + std::to_string(waveforms.size()) + " waveforms...");
     
     // Analizza ogni waveform
@@ -38,13 +37,13 @@ void WaveformQualityAnalysisTask::execute(DataManager& dataManager) {
         
         // Progress ogni 1000 waveforms
         if ((_waveformsAnalyzed % 1000) == 0) {
-            Logger::info("WaveformQualityAnalysisTask", 
+            // Logger::info("WaveformQualityAnalysisTask", 
                         "Analyzed " + std::to_string(_waveformsAnalyzed) + 
                         "/" + std::to_string(waveforms.size()) + " waveforms");
         }
     }
     
-    Logger::info("WaveformQualityAnalysisTask", "Quality analysis completed!");
+    // Logger::info("WaveformQualityAnalysisTask", "Quality analysis completed!");
     printStatistics();
 }
 

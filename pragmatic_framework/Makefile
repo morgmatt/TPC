@@ -28,13 +28,13 @@ TASK_HEADERS = $(TASKSDIR)/DriftVelocityTask.hh $(TASKSDIR)/HitFinderTask.hh $(T
 ALL_HEADERS = $(CORE_HEADERS) $(TABLE_HEADERS) $(TASK_HEADERS) TPCFramework.hh
 
 # Executable targets
-EXAMPLES = test_workflow test_multi_task test_framework test_waveform_analysis
+EXAMPLES = test_workflow test_multi_task test_framework test_legacy_reader
 EXAMPLE_SOURCES = $(EXAMPLESDIR)/test_workflow.cxx $(EXAMPLESDIR)/test_multi_task.cxx
 
 # Object files for libraries
-TABLE_OBJECTS = $(TABLESDIR)/WaveformQualityTable.o
-TASK_OBJECTS = $(TASKSDIR)/WaveformQualityAnalysisTask.o $(TASKSDIR)/PulseExtractionTask.o
-ALL_OBJECTS = $(TABLE_OBJECTS) $(TASK_OBJECTS)
+TABLE_OBJECTS = $(TABLESDIR)/WaveformsTable.o $(UTILSDIR)/Log.o
+TASK_OBJECTS = 
+ALL_OBJECTS = $(TABLE_OBJECTS)
 
 # ===================================
 # 🎯 MAIN TARGETS
@@ -46,6 +46,10 @@ all: $(EXAMPLES)
 # Object file compilation rules
 $(TABLESDIR)/%.o: $(TABLESDIR)/%.cxx $(TABLE_HEADERS)
 	@echo "🔧 Compilando tabella $<..."
+	$(CXX) $(CXXFLAGS) $(INCLUDES) $(ROOTCFLAGS) -c $< -o $@
+
+$(UTILSDIR)/%.o: $(UTILSDIR)/%.cpp 
+	@echo "🔧 Compilando utility $<..."
 	$(CXX) $(CXXFLAGS) $(INCLUDES) $(ROOTCFLAGS) -c $< -o $@
 
 $(TASKSDIR)/%.o: $(TASKSDIR)/%.cxx $(ALL_HEADERS)
@@ -67,9 +71,9 @@ test_framework: examples/test_framework_main.cxx $(ALL_HEADERS)
 	@echo "🔧 Compilando test completo framework..."
 	$(CXX) $(CXXFLAGS) $(INCLUDES) $(ROOTCFLAGS) -o $@ $< $(ROOTLDFLAGS) $(ROOTLIBS)
 
-# Test analisi waveform (nuovo)
-test_waveform_analysis: examples/test_waveform_analysis.cxx $(ALL_HEADERS) $(ALL_OBJECTS)
-	@echo "🔧 Compilando test analisi waveform..."
+# Test LegacyDataReaderTask
+test_legacy_reader: $(EXAMPLESDIR)/test_legacy_reader.cpp $(ALL_HEADERS) $(ALL_OBJECTS)
+	@echo "🔧 Compilando test LegacyDataReaderTask..."
 	$(CXX) $(CXXFLAGS) $(INCLUDES) $(ROOTCFLAGS) -o $@ $< $(ALL_OBJECTS) $(ROOTLDFLAGS) $(ROOTLIBS)
 
 # ===================================

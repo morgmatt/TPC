@@ -1,12 +1,11 @@
 #include "PulseExtractionTask.hh"
-#include "../core/Logger.hh"
 #include "../core/TPCConstants.hh"
 
 #include <iostream>
 #include <iomanip>
 
 void PulseExtractionTask::execute(DataManager& dataManager) {
-    Logger::info("PulseExtractionTask", "Starting pulse extraction...");
+    // Logger::info("PulseExtractionTask", "Starting pulse extraction...");
     
     // Accesso alle tabelle
     const auto& waveforms = dataManager.getWaveformsTable();
@@ -14,17 +13,17 @@ void PulseExtractionTask::execute(DataManager& dataManager) {
     auto& hits = *dataManager.getHits();
     
     if (waveforms.empty()) {
-        Logger::warning("PulseExtractionTask", "No waveforms to process!");
+        // Logger::warning("PulseExtractionTask", "No waveforms to process!");
         return;
     }
     
     if (quality.empty()) {
-        Logger::warning("PulseExtractionTask", "No quality information available!");
+        // Logger::warning("PulseExtractionTask", "No quality information available!");
         return;
     }
     
     if (quality.size() != waveforms.size()) {
-        Logger::error("PulseExtractionTask", 
+        // Logger::error("PulseExtractionTask", 
                      "Mismatch between waveforms (" + std::to_string(waveforms.size()) + 
                      ") and quality entries (" + std::to_string(quality.size()) + ")!");
         return;
@@ -42,7 +41,7 @@ void PulseExtractionTask::execute(DataManager& dataManager) {
     // Pulisci hits esistenti (nel caso di re-run)
     hits.clear();
     
-    Logger::info("PulseExtractionTask", 
+    // Logger::info("PulseExtractionTask", 
                 "Processing " + std::to_string(waveforms.size()) + " waveforms...");
     
     // Processa ogni waveform in base alla sua qualità
@@ -51,7 +50,7 @@ void PulseExtractionTask::execute(DataManager& dataManager) {
         // Ottieni info qualità per questa waveform
         int qualityEntryIndex = quality.findQualityEntry(wfIndex);
         if (qualityEntryIndex < 0) {
-            Logger::warning("PulseExtractionTask", 
+            // Logger::warning("PulseExtractionTask", 
                            "No quality info for waveform " + std::to_string(wfIndex));
             continue;
         }
@@ -102,14 +101,14 @@ void PulseExtractionTask::execute(DataManager& dataManager) {
         
         // Progress ogni 5000 waveforms
         if ((_waveformsProcessed % 5000) == 0) {
-            Logger::info("PulseExtractionTask", 
+            // Logger::info("PulseExtractionTask", 
                         "Processed " + std::to_string(_waveformsProcessed) + 
                         "/" + std::to_string(waveforms.size()) + " waveforms, " +
                         std::to_string(_pulsesExtracted) + " pulses extracted");
         }
     }
     
-    Logger::info("PulseExtractionTask", "Pulse extraction completed!");
+    // Logger::info("PulseExtractionTask", "Pulse extraction completed!");
     printStatistics();
 }
 

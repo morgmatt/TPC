@@ -4,7 +4,6 @@
 #include <vector>
 #include <iostream>
 #include "../core/TPCConstants.hh"
-#include "../core/Logger.hh"
 
 
 class WaveformsTable {
