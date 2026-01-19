@@ -28,7 +28,7 @@ void TPCVisualization(const string& inputFile) {
     LOG_HEADER("Starting TPC Visualization");
     LOG_INFO("Opening input file: " + inputFile);
     
-    for (int evt = 100; evt < 110; evt++) {
+    for (int evt = 190; evt < 195; evt++) {
         LOG_INFO("Processing Event " + to_string(evt));
 
         visualizer.VisualizeEvent(reader, evt);
@@ -171,7 +171,7 @@ void TracksVisualization(const string& inputFile, int eventID = 10) {
     
     // Create and configure the visualizer
     TracksVisualizer visualizer;
-    visualizer.SetCanvasSize(700, 700);
+    visualizer.SetCanvasSize(1200, 600);
     visualizer.SetFitMode(false); // false = vertical tracks
     visualizer.SetShowFitUncertainty(true);
     visualizer.SetShowResidualStats(true);
@@ -245,7 +245,7 @@ void TracksVisualization(const string& inputFile, int eventID = 10) {
     
     visualizer.PrintTrackSummary();
 }
-
+/*
 void ShowWaveform(const string& inputFile, int theEvent = 10, int padx_left = 0, int pady_bottom = 0, const int nx = 1, const int ny = 1){
     //Check the number of pads
     if ( nx+padx_left > NPAD_X || ny+pady_bottom > NPAD_Y ) {
@@ -350,3 +350,4 @@ void ShowWaveform(const string& inputFile, int theEvent = 10, int padx_left = 0,
     C->Update();
     C->Draw();
 }
+    */

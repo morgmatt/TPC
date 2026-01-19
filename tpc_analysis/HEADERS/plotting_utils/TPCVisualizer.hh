@@ -224,8 +224,8 @@ void TPCVisualizer::CreateHistograms() {
             
             std::string name = GetHistogramName(i, j, view, feature);
             std::string title = GetFeatureTitle(feature) + " - " + 
-                               (view == ViewType::XY ? "XY view" :
-                                view == ViewType::XZ ? "XZ view" : "YZ view");
+                               (view == ViewType::XY ? "ZY view" :
+                                view == ViewType::XZ ? "ZX view" : "XY view");
             
             TH2D* hist = nullptr;
             
@@ -511,9 +511,9 @@ double TPCVisualizer::GetFeatureValue(DataReader& reader, int pad, FeatureType f
 std::string TPCVisualizer::GetAxisTitle(ViewType view, bool isXAxis) {
     switch (view) {
         case ViewType::XY:
-            return isXAxis ? "Pad X" : "Pad Y";
+            return isXAxis ? "Pad Z" : "Pad Y";
         case ViewType::XZ:
-            return isXAxis ? "Pad X" : "Time [samples]";
+            return isXAxis ? "Pad Z" : "Time [samples]";
         case ViewType::YZ:
             return isXAxis ? "Time [samples]" : "Pad Y";
         default:

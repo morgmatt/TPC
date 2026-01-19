@@ -3,10 +3,10 @@
 
 using namespace std;
 
-void SimplePlot(const char* inputFile = "RESULTS/final_results/drift_velocity/v_drift_data.csv", 
-                const char* x_name = "VHV", 
-                const char* y_name = "v_drift", 
-                const char* err_name = "err_vd") {
+void SimplePlot(const char* inputFile = "RESULTS/final_results/dlc_gain/dlc_data.csv", 
+                const char* x_name = "HV", 
+                const char* y_name = "mpv", 
+                const char* err_name = "mpv_err") {
 
   // Read data from file
   std::vector<double> x, y, err; 
@@ -22,14 +22,14 @@ void SimplePlot(const char* inputFile = "RESULTS/final_results/drift_velocity/v_
   plotter.SetCanvasSize(800, 600);
   plotter.SetLegendPosition(0.15, 0.7, 0.45, 0.9);
   plotter.SetLogScale(false, false);
-  plotter.AddCustomLegendHeader("#bf{Drift velocity scan}");
+  plotter.AddCustomLegendHeader("#bf{Relative DLC gain scan}");
   plotter.AddCustomLegendHeader("#bf{Data:} cosmic muons");
   
-  plotter.SetAxisLimits(1.0, 6.0, -999, -999);
-  plotter.AddGraph(g, "v_{drift}", kRed, 20, "E1P");
-  plotter.CreatePlot("VHV (kV)", "v_{drift} (cm/#mus)");
+  plotter.SetAxisLimits(280.0, 360.0, -999, -999);
+  plotter.AddGraph(g, "mpv", kRed, 20, "E1P");
+  plotter.CreatePlot("HV (kV)", "mpv (a.u.)");
   plotter.Draw();
-  plotter.SavePlot("PLOTS/drift_velocity/drift_velocity.pdf");
+  plotter.SavePlot("PLOTS/dlc/dlc_gain.pdf");
   plotter.Clear();
 
 }

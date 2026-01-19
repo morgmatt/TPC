@@ -62,8 +62,6 @@ private:
     // Histogram containers (2x2 layout)
     TH2D* _topLeftFrame = nullptr;     // pad 1 - XY view with all tracks
     TH3D* _topRightFrame = nullptr;    // pad 2 - 3D view frame
-    TH2D* _bottomLeftFrame = nullptr;  // pad 3 - XZ or YZ view
-    // pad 4 used for parameters/info
     
     // Track data container
     std::vector<TrackInfo> _tracks;
@@ -114,7 +112,7 @@ public:
     // Main visualization methods  
     void Initialize();
     void CreateFrameHistograms();
-    // Backward-compat wrapper (some callers may use CreateHistograms)
+    
     void CreateHistograms() { CreateFrameHistograms(); }
     void Draw();
     void SavePlot(const char* filename);
@@ -129,8 +127,6 @@ private:
     // Visualization methods
     void DrawXYView();
     void Draw3DTracks();
-    void DrawYZView();
-    void DrawParametersInfo();
     
     // Utility methods
     Color_t GetTrackColor(int trackIndex);
@@ -189,7 +185,7 @@ void TracksVisualizer::Initialize() {
 void TracksVisualizer::SetupCanvas() {
     if (!_canvas) return;
     // Simple 2x2 division; ROOT pads are numbered 1..4 left-to-right, top-to-bottom
-    _canvas->Divide(2, 2, 0.01, 0.01);
+    _canvas->Divide(2, 1, 0.01, 0.01);
 
     // Optional: adjust margins per pad for readability
     // Pad 1: XY view
@@ -206,31 +202,17 @@ void TracksVisualizer::SetupCanvas() {
     gPad->SetBottomMargin(0.10);
     gPad->SetTopMargin(0.08);
 
-    // Pad 3: XZ/YZ view
-    _canvas->cd(3);
-    gPad->SetLeftMargin(0.12);
-    gPad->SetRightMargin(0.05);
-    gPad->SetBottomMargin(0.10);
-    gPad->SetTopMargin(0.08);
-
-    // Pad 4: Parameters/info
-    _canvas->cd(4);
-    gPad->SetLeftMargin(0.08);
-    gPad->SetRightMargin(0.02);
-    gPad->SetBottomMargin(0.08);
-    gPad->SetTopMargin(0.05);
 }
 
 
 void TracksVisualizer::CreateFrameHistograms() {
     if (_topLeftFrame) { delete _topLeftFrame; _topLeftFrame = nullptr; }
     if (_topRightFrame) { delete _topRightFrame; _topRightFrame = nullptr; }
-    if (_bottomLeftFrame) { delete _bottomLeftFrame; _bottomLeftFrame = nullptr; }
     
     // XY View histogram (top-left: [0,1])
-    _topLeftFrame = new TH2D("frame_topLeft", "XY View - All Tracks", NPAD_X, 0, NPAD_X, NPAD_Y, 0, NPAD_Y);
+    _topLeftFrame = new TH2D("frame_topLeft", "ZY View - All Tracks", NPAD_X, 0, NPAD_X*PAD_WIDTH, NPAD_Y, 0, NPAD_Y*PAD_HEIGHT);
     _topLeftFrame->SetDirectory(nullptr);
-    _topLeftFrame->GetXaxis()->SetTitle("X [cm]");
+    _topLeftFrame->GetXaxis()->SetTitle("Z [cm]");
     _topLeftFrame->GetYaxis()->SetTitle("Y [cm]");
     _topLeftFrame->GetXaxis()->SetTitleFont(43);
     _topLeftFrame->GetXaxis()->SetTitleSize(20);
@@ -244,7 +226,7 @@ void TracksVisualizer::CreateFrameHistograms() {
     _topLeftFrame->SetStats(false);
     
     // 3D frame histogram (top-right: [1,1]) 
-    _topRightFrame = new TH3D("frame_topRight", "3D TPC Track View", 100, 0, NPAD_X, 100, 0, NPAD_Y, 100, 0, 22);
+    _topRightFrame = new TH3D("frame_topRight", "3D TPC Track View",100, 0, NPAD_X*PAD_WIDTH, 100, 0, 22, 100, 0, NPAD_Y*PAD_HEIGHT);
     _topRightFrame->SetDirectory(nullptr);
     _topRightFrame->GetXaxis()->SetTitle("Z [cm]");
     _topRightFrame->GetYaxis()->SetTitle("X [cm]");
@@ -261,30 +243,12 @@ void TracksVisualizer::CreateFrameHistograms() {
     _topRightFrame->GetZaxis()->SetTitleSize(20);
     _topRightFrame->GetZaxis()->SetLabelFont(43);
     _topRightFrame->GetZaxis()->SetLabelSize(20);
+    _topRightFrame->GetXaxis()->SetTitleOffset(2.3);
+    _topRightFrame->GetYaxis()->SetTitleOffset(2.3);
+    _topRightFrame->GetZaxis()->SetTitleOffset(1.6);
     //_topRightFrame->GetYaxis()->SetLimits(36, 0);
     _topRightFrame->SetStats(false);
     
-    // YZ / XZ view (bottom-left: [0,0])
-    TH2D* yzView = new TH2D("frame_bottomLeft_YZ", "YZ View", NPAD_Y, 0, NPAD_Y, 22, 0, 22);
-    TH2D* xzView = new TH2D("frame_bottomLeft_XZ", "XZ View", NPAD_X, 0, NPAD_X, 22, 0, 22);
-    if (_fitMode) {
-        _bottomLeftFrame = yzView;
-    } else {
-        _bottomLeftFrame = xzView;
-    }
-    _bottomLeftFrame->SetDirectory(nullptr);
-    _bottomLeftFrame->GetXaxis()->SetTitle(_fitMode ? "Y [cm]" : "X [cm]");
-    _bottomLeftFrame->GetYaxis()->SetTitle("Z [cm]");
-    _bottomLeftFrame->GetXaxis()->SetTitleFont(43);
-    _bottomLeftFrame->GetXaxis()->SetTitleSize(20);
-    _bottomLeftFrame->GetXaxis()->SetLabelFont(43);
-    _bottomLeftFrame->GetXaxis()->SetLabelSize(20);
-    _bottomLeftFrame->GetYaxis()->SetTitleFont(43);
-    _bottomLeftFrame->GetYaxis()->SetTitleSize(20);
-    _bottomLeftFrame->GetYaxis()->SetLabelFont(43);
-    _bottomLeftFrame->GetYaxis()->SetLabelSize(20);
-    _bottomLeftFrame->SetStats(false);
-    delete ( _fitMode ? xzView : yzView );
 }
 
 void TracksVisualizer::AddTrack(const TrackInfo& track) {
@@ -329,16 +293,6 @@ void TracksVisualizer::Draw() {
     gPad->Modified();
     gPad->Update();
     
-    // Pad 3: XZ/YZ view
-    _canvas->cd(3);
-    DrawYZView();
-    gPad->SetGridx(1);
-    gPad->SetGridy(1);
-    
-    // Pad 4: Parameters/info
-    _canvas->cd(4);
-    DrawParametersInfo();
-    
     _canvas->cd();
     _canvas->Update();
 }
@@ -377,7 +331,7 @@ void TracksVisualizer::DrawXYView() {
         } else { // Horizontal: y = slope*x + intercept
             f->SetParameters(track.slope, track.intercept);
         }
-        f->SetLineColor(track.color);
+        f->SetLineColor(kBlack);
         f->SetLineStyle(2);
         f->SetLineWidth(1);
         f->Draw("L SAME");
@@ -396,7 +350,7 @@ void TracksVisualizer::Draw3DTracks() {
         // Create 3D polylines for tracks
         TPolyLine3D* line = new TPolyLine3D(track.nHits);
         for (size_t j = 0; j < track.x.size(); ++j) {
-            line->SetPoint(j, track.x[j], track.y[j], track.z[j]);
+            line->SetPoint(j, track.x[j], track.z[j], track.y[j]);
         }
         line->SetLineColor(track.color);
         line->SetLineWidth(1);
@@ -405,87 +359,17 @@ void TracksVisualizer::Draw3DTracks() {
         // Add markers for individual hits
         TPolyMarker3D* markers = new TPolyMarker3D(track.nHits);
         for (size_t j = 0; j < track.x.size(); ++j) {
-            markers->SetPoint(j, track.x[j], track.y[j], track.z[j]);
+            markers->SetPoint(j, track.x[j], track.z[j], track.y[j]);
         }
         markers->SetMarkerStyle(20);
         markers->SetMarkerColor(track.color);
         markers->SetMarkerSize(0.75);
         markers->Draw("SAME");
     }
-    
+    //gPad->SetTheta(125);
+    //gPad->SetPhi(-45);
     gPad->Modified();
     gPad->Update();
-}
-
-void TracksVisualizer::DrawYZView() {
-    if (!_bottomLeftFrame) return;
-    if (_tracks.empty()) {
-        _bottomLeftFrame->SetTitle("No Tracks Available");
-        _bottomLeftFrame->Draw();
-        return;
-    }
-
-    _bottomLeftFrame->Draw("AXIS");
-    
-    for (size_t i = 0; i < _tracks.size(); ++i) {
-        const auto& track = _tracks[i];
-        TGraphErrors* gr = nullptr;
-        if (_fitMode) {
-            gr = new TGraphErrors(track.x.size(), &track.y[0], &track.z[0], &track.ey[0], &track.ez[0]);
-        } else {
-            gr = new TGraphErrors(track.x.size(), &track.x[0], &track.z[0], &track.ex[0], &track.ez[0]);
-        }
-        gr->SetMarkerStyle(20);
-        gr->SetMarkerColor(track.color);
-        gr->SetLineColor(track.color);
-        gr->SetMarkerSize(0.5);
-        
-        gr->Draw("PE SAME");
-    }
-}
-
-void TracksVisualizer::DrawParametersInfo() {
-    // Clear pad and draw a nice TPaveText summary
-    gPad->Clear();
-
-    TPaveText* box = new TPaveText(0.05, 0.05, 0.95, 0.95, "NDC");
-    box->SetFillColor(0);
-    box->SetFillStyle(0);
-    box->SetBorderSize(1);
-    box->SetTextFont(43);
-    box->SetTextSize(16);
-
-    box->AddText("Track Parameters");
-    box->AddLine(0,0,1,0);
-
-    if (_tracks.empty()) {
-        box->AddText("No tracks found");
-        box->Draw();
-        return;
-    }
-
-    box->AddText(Form("Total Tracks: %d", (int)_tracks.size()));
-
-    if (_selectedTrackIndex >= 0 && _selectedTrackIndex < static_cast<int>(_tracks.size())) {
-        const auto& track = _tracks[_selectedTrackIndex];
-
-        box->AddText(Form("Selected Track: %d", _selectedTrackIndex));
-        box->AddText(Form("Event ID: %d", track.eventID));
-        box->AddText(Form("Hits: %d", track.nHits));
-        box->AddText(Form("Charge: %.1f", track.charge));
-        box->AddLine(0,0,1,0);
-        box->AddText("Fit Parameters:");
-        box->AddText(Form("  Slope: %.4f ± %.4f", track.slope, track.err_slope));
-        box->AddText(Form("  Intercept: %.3f ± %.3f", track.intercept, track.err_intercept));
-        box->AddText(Form("  χ²/ndf: %.2f/%d = %.3f", track.chi2, track.ndf, track.ndf > 0 ? track.chi2/track.ndf : 0.0));
-
-        // Quality assessment
-        double chi2_ndf = (track.ndf > 0) ? track.chi2 / track.ndf : 0.0;
-        std::string quality = chi2_ndf > 5.0 ? "Poor" : (chi2_ndf > 2.0 ? "Fair" : "Good");
-        box->AddText(Form("Fit Quality: %s", quality.c_str()));
-    }
-
-    box->Draw();
 }
 
 Color_t TracksVisualizer::GetTrackColor(int trackIndex) {
