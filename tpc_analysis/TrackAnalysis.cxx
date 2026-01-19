@@ -108,18 +108,18 @@ int ResolutionHistograms(const string& filename) {
     tree->SetBranchAddress("chi2", &chi2);
 
     // Histogram residuals x vs z coord
-    TH2D* hres = new TH2D("h2_resx_vs_z", "Residuals vs Z hit;Residuals_x [mm];Z_{hit} [cm];Counts", 200, -10, 10, 44, 0, 22);
-    TH2D* hdist = new TH2D("h2_distx_vs_z", "1-out residuals vs Z hit;1-out residuals_x [mm];Z_{hit} [cm];Counts", 200, -10, 10, 44, 0, 22);
+    TH2D* hres = new TH2D("h2_resx_vs_z", "Residuals vs X hit;Residuals_z [mm];X_{hit} [cm];Counts", 200, -10, 10, 40, 0, 22.1792);
+    TH2D* hdist = new TH2D("h2_distx_vs_z", "1-out residuals vs X hit;1-out residuals_z [mm];X_{hit} [cm];Counts", 200, -10, 10, 40, 0, 22.1792);
     hres->SetDirectory(gROOT);
     hdist->SetDirectory(gROOT);
     // Histogram residuals x vs y coord
-    TH2D* hres2 = new TH2D("h2_resx_vs_y", "Residuals vs Y hit;Residuals_x [mm];Y_{hit} [cm];Counts", 200, -10, 10, 32, 0, 32);
-    TH2D* hdist2 = new TH2D("h2_distx_vs_y", "1-out residuals vs Y hit;1-out residuals_x [mm];Y_{hit} [cm];Counts", 200, -10, 10, 32, 0, 32);
+    TH2D* hres2 = new TH2D("h2_resx_vs_y", "Residuals vs Y hit;Residuals_z [mm];Y_{hit} [cm];Counts", 200, -10, 10, NPAD_Y, 0, NPAD_Y*PAD_HEIGHT);
+    TH2D* hdist2 = new TH2D("h2_distx_vs_y", "1-out residuals vs Y hit;1-out residuals_z [mm];Y_{hit} [cm];Counts", 200, -10, 10, NPAD_Y, 0, NPAD_Y*PAD_HEIGHT);
     hres2->SetDirectory(gROOT);
     hdist2->SetDirectory(gROOT);
 
     // Histograms for direct sigma track vs mean z visualisation
-    TH2D* hsigmatrack2 = new TH2D("h2_sigma_z", "#sigma_{track} vs drift distance z_{mean};Drift distance z_{mean} [cm];#sigma_{track} [mm];Counts", 22, 0, 22, 100, 0, 10);
+    TH2D* hsigmatrack2 = new TH2D("h2_sigma_z", "#sigma_{track} vs drift distance x_{mean};Drift distance x_{mean} [cm];#sigma_{track} [mm];Counts", 40, 0, 22.1792, 100, 0, 10);
     
     hsigmatrack2->SetDirectory(gROOT);
 
@@ -136,7 +136,7 @@ int ResolutionHistograms(const string& filename) {
 
         // Skip tracks with very bad fits or with few points
         if((chi2 / (x->size() - 2)) > 3) continue;
-        if(x->size() < 20) continue;
+        if(x->size() < 30) continue;
         
         //Skip tracks with azimuthal angle > 0.1 rad (5.7° degrees)
         if(abs(atan(slope)) > 0.09 && abs(atan(slope)) < 0.0002) continue;
@@ -172,33 +172,48 @@ int ResolutionHistograms(const string& filename) {
 
     }
 
+    TProfile* hres2Mean = hres2->ProfileY("h_resx_mean_vs_y");
+    hres2Mean->SetTitle("Mean residual vs Y;Y_{hit} [cm];<Residuals_z> [mm]");
+    hres2Mean->SetDirectory(gROOT);
+
     TProfile* profileX = hsigmatrack2->ProfileX();
     profileX->Rebin(2);
     int nBins = profileX->GetNbinsX();
     double xMin = profileX->GetXaxis()->GetXmin();
     double xMax = profileX->GetXaxis()->GetXmax();
 
-    TH1D* hsigmatrack = new TH1D("h_resolution", "#sigma^{2} vs z_{mean};Drift distance z_{mean} [cm];#sigma^{2}_{track} [mm^{2}]", nBins, xMin, xMax);
+    TH1D* hsigmatrack = new TH1D("h_resolution", "#sigma^{2} vs x_{mean};Drift distance x_{mean} [cm];#sigma^{2}_{track} [mm^{2}]", nBins-2, 1.10896, 21.0702);
     hsigmatrack->SetDirectory(gROOT);
-    for (int i = 1; i <= nBins; ++i) {
+    for (int i = 2; i < nBins; ++i) {
         double value = profileX->GetBinContent(i);
         double error = profileX->GetBinError(i);
-        hsigmatrack->SetBinContent(i, value * value);
-        hsigmatrack->SetBinError(i, error * value * 2); 
+        hsigmatrack->SetBinContent(i-1, value);
+        hsigmatrack->SetBinError(i-1, error); 
     }
+    TF1* fitFunc = new TF1("fitFunc", "sqrt([0] + [1]*x)", 2.1, 21);
+    fitFunc->SetParameters(0.5, 0.1);
+    hsigmatrack->Fit(fitFunc, "R");
+
+
 
     // Plot
     PlotMaker plotter;
     plotter.SetCanvasSize(800, 600);
-    plotter.SetLegendPosition(0.55, 0.65, 0.85, 0.9);
+    plotter.SetLegendPosition(0.15, 0.55, 0.55, 0.9);
     plotter.SetLogScale(false, false);
     plotter.AddCustomLegendHeader("#bf{Resolution analysis}");
     plotter.AddCustomLegendHeader("#bf{Data:} cosmic muons");
     plotter.AddCustomLegendHeader("VHV = 5 kV");
 
-    plotter.SetAxisLimits(0, 22, 3, 6);
-    plotter.AddHistogram(hsigmatrack, "#sigma^{2}(|#phi|<5°)", kRed, 20, "E1P");
-    plotter.CreatePlot("z_{drift} (cm)", "#sigma^{2} (mm^{2})");
+    plotter.SetAxisLimits(2, 21, 1.9, 2.4);
+    plotter.AddHistogram(hsigmatrack, "#sigma(|#phi|<5°)", kRed, 20, "E1P");
+    plotter.AddFunction(fitFunc, "Fit:  #sqrt{#sigma_{0}^{2} + C^{2}z}", kBlue, 2);
+
+    plotter.AddText(Form("#sigma_{0}^{2} (mm^{2})= %.4f#kern[0.4]{#pm} %.4f", fitFunc->GetParameter(0), fitFunc->GetParError(0)), 0.53, 0.3, 0.03);
+    plotter.AddText(Form("C^{2} (mm^{2}/cm) = %.4f#kern[0.4]{#pm} %.4f", fitFunc->GetParameter(1), fitFunc->GetParError(1)), 0.53, 0.25, 0.03);
+    plotter.AddText(Form("#chi^{2}/ndf = %.2f / %.0d", fitFunc->GetChisquare(), fitFunc->GetNDF()), 0.53, 0.2, 0.03);
+
+    plotter.CreatePlot("z_{drift} (cm)", "#sigma (mm)");
     plotter.Draw();
     plotter.SavePlot("PLOTS/resolution/variance_muons.pdf");
     plotter.Clear();
@@ -208,6 +223,7 @@ int ResolutionHistograms(const string& filename) {
     hdist->Write("",TObject::kOverwrite);
     hres2->Write("",TObject::kOverwrite);
     hdist2->Write("",TObject::kOverwrite);
+    hres2Mean->Write("",TObject::kOverwrite);
     hsigmatrack2->Write("",TObject::kOverwrite);
     hsigmatrack->Write("",TObject::kOverwrite);
 

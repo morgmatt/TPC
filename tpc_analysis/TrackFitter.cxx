@@ -24,7 +24,7 @@ bool LinearTrackFitter(const vector<Hit>& hits, double& slope, double& err_sl, d
     }
     
     //Define the fit function 
-	TF1* f1 = new TF1("f1", "[0]*x+[1]", 0, 3000);
+	TF1* f1 = new TF1("f1", "[0]*x+[1]", 0, 30000);
 	f1->SetParName(0, "slope");
 	f1->SetParName(1, "intercept");
 	
@@ -54,14 +54,13 @@ int FindAndSaveTracks(const string& filename, bool mode = 0){
     HitFinder hitfinder(1,1,6); //Params for hit search: x_gap (n pads), y_gap (n pads), time_window (n samples x2)
 
     //Initialize output file with new track tree
-    string root_folder = "../root_data/";
-    string ana_folder = "tracks/";
+    string ana_folder = "RESULTS/tracks/";
     size_t dot_pos = filename.rfind('R');
     string base_filename;
     if (dot_pos != string::npos) {
       base_filename = filename.substr(dot_pos, 100);  //Find true file name
     }
-    string root_output_name = root_folder + ana_folder + base_filename; //Output file name
+    string root_output_name = ana_folder + base_filename; //Output file name
 
     TFile* outfile = new TFile(root_output_name.c_str(), "RECREATE");
     TTree* tree = new TTree("tracks", "tracks");
@@ -173,6 +172,7 @@ int FindAndSaveTracks(const string& filename, bool mode = 0){
     LOG_WARNING("Found " + to_string(NTracks) + " tracks in total");
 
     //Close the file
+    
     tree->Write("",TObject::kOverwrite);
     outfile->Close();
 
@@ -196,10 +196,10 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
     vector<TF1*> fits;
     vector<double> x, y, z, ex, ey, res;
 
-    TH2D* hA = new TH2D("hA_XY", "Max_Amplitude_XY", NPAD_X, 0, NPAD_X, NPAD_Y, 0, NPAD_Y);
-    hA->SetTitle("Max Amplitude - XY view");
+    TH2D* hA = new TH2D("hA_XY", "Max_Amplitude_XY", NPAD_X, 0, NPAD_X*PAD_WIDTH, NPAD_Y, 0, NPAD_Y*PAD_HEIGHT);
+    hA->SetTitle("Max Amplitude - YZ view");
     hA->SetDirectory(gROOT);
-    TH2D* hR = new TH2D("hR", "Residuals", 10, -0.9, 0.9, NPAD_Y, 0, NPAD_Y);
+    TH2D* hR = new TH2D("hR", "Residuals", 10, -0.9, 0.9, NPAD_Y, 0, NPAD_Y*PAD_HEIGHT);
     hR->SetTitle("Residuals");
     hR->SetDirectory(gROOT);
 
@@ -278,7 +278,7 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
             for (auto& hit : track_pts){
                 x.push_back(hit.x.first);
                 y.push_back(hit.y.first);
-                z.push_back(hit.time.first / 1000. - 4);
+                z.push_back(hit.time.first / 1000. - 4.105);
                 LOG_DEBUG("hit coordinates are  x = " + to_string(hit.x.first) + " [cm] \t y = " + to_string(hit.y.first) + " [cm] \t z = " + to_string(hit.z.first) + " [cm]");
                 
                 ex.push_back(hit.x.second);
@@ -309,7 +309,7 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
             for (size_t i = 0; i < x.size(); i++){
                 double y_fit;
                 if(!mode){
-                    y_fit = f->GetX(y[i], 0, NPAD_X);
+                    y_fit = f->GetX(y[i], 0, NPAD_X*PAD_WIDTH+5);
                     res.push_back(x[i] - y_fit);
                     
                 } else {
@@ -335,7 +335,7 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
         C->SetBottomMargin(0.11);
         C->SetTopMargin(0.08);
         hA->SetDirectory(gROOT);
-        hA->SetTitle("Track Fitting - XY view;X [cm]; Y [cm]; A_{max} [ADC]");
+        hA->SetTitle("Track Fitting - ZY view; Z [cm]; Y [cm]; A_{max} [ADC]");
         hA->SetTitleFont(43);
         hA->SetTitleSize(20);
         hA->GetYaxis()->SetLabelFont(43);
@@ -372,7 +372,7 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
         C2->SetBottomMargin(0.11);
         C2->SetTopMargin(0.08);
         hR->SetDirectory(gROOT);
-        hR->SetTitle("Residuals;Residual [cm]; Y [cm]");
+        hR->SetTitle("Fit residuals;Residual [cm]; Y [cm]");
         hR->SetTitleFont(43);
         hR->SetTitleSize(20);
         hR->GetYaxis()->SetLabelFont(43);
@@ -387,7 +387,7 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
         hR->GetXaxis()->SetTitleOffset(1.5);
         hR->GetXaxis()->SetLabelSize(20);
         hR->GetXaxis()->SetLabelOffset(0.02);
-        hR->Draw("COLZ");
+        hR->Draw("AXIS");
         for (auto gr_res : residuals) {
             gr_res->Draw("PE SAME");
         }
@@ -414,8 +414,8 @@ void FitAndShowTrack(const string& inputFile, bool mode = false) {
         ex.clear(); ey.clear();
 
         // Save Canvases
-        C->SaveAs(Form("PLOTS/visualizer/tracks_detail/TrackFit_Event%d.pdf", theEv-1));
-        C2->SaveAs(Form("PLOTS/visualizer/tracks_detail/Residuals_Event%d.pdf", theEv-1));
+        C->SaveAs(Form("PLOTS/visualizer/track_detail/TrackFit_Event%d.pdf", theEv-1));
+        C2->SaveAs(Form("PLOTS/visualizer/track_detail/Residuals_Event%d.pdf", theEv-1));
 
         if (!input.empty() && input[0] == 'q') {
             break;

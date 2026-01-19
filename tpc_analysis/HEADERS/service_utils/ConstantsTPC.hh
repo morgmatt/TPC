@@ -17,8 +17,8 @@ constexpr int NPAD_Y = 32;
 constexpr int SAMPLES = 510;
 constexpr int PADS = NPAD_X * NPAD_Y;
 
-constexpr double PAD_WIDTH = 1.0; //cm
-constexpr double PAD_HEIGHT = 1.0; //cm
+constexpr double PAD_WIDTH = 1.118; //cm
+constexpr double PAD_HEIGHT = 1.009; //cm
 constexpr double SAMPLING_TIME = 40.0; //ns
 constexpr double V_DRIFT = 6.931 / 1000.0; //cm/ns @ 5kV 
 constexpr double T_ANODEOFFSET = 4105.0; //ns 
